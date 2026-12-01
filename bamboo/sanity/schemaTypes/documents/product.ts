@@ -1,18 +1,5 @@
 import { defineField, defineType } from "sanity";
 
-export const productCategory = defineType({
-  name: "productCategory",
-  title: "Product Category",
-  type: "document",
-  fields: [
-    defineField({ name: "title", title: "Title", type: "string", validation: (Rule) => Rule.required() }),
-    defineField({ name: "slug", title: "Slug", type: "slug", options: { source: "title" } }),
-    defineField({ name: "description", title: "Short Description / Tagline", type: "string" }),
-    defineField({ name: "image", title: "Category Image", type: "image", options: { hotspot: true } }),
-    defineField({ name: "productCount", title: "Product Count Label (optional, e.g. 24 Products)", type: "string" }),
-  ],
-});
-
 export const material = defineType({
   name: "material",
   title: "Material",
@@ -33,7 +20,6 @@ export const product = defineType({
     defineField({ name: "sku", title: "SKU", type: "string" }),
     defineField({ name: "price", title: "Price", type: "number" }),
     defineField({ name: "compareAtPrice", title: "Compare-at Price", type: "number" }),
-    defineField({ name: "category", title: "Category", type: "reference", to: [{ type: "productCategory" }] }),
     defineField({ name: "materials", title: "Materials", type: "array", of: [{ type: "reference", to: [{ type: "material" }] }] }),
     defineField({ name: "image", title: "Main Product Image", type: "image", options: { hotspot: true } }),
     defineField({ name: "images", title: "Product Gallery Images", type: "array", of: [{ type: "image", options: { hotspot: true } }] }),

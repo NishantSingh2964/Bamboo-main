@@ -19,12 +19,13 @@ import {
 import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/components/cart/cart-provider";
+import { useFavorites } from "@/components/favorites/favorites-provider";
 
 export type ShopProduct = {
   id: string;
   name: string;
   slug: string;
-  category: "Home Decor" | "Kitchen" | "Lifestyle" | "Accessories" | "Outdoor" | string;
+  category: string;
   price: number;
   originalPrice: number;
   rating: number;
@@ -32,154 +33,6 @@ export type ShopProduct = {
   isBestSeller?: boolean;
   image?: string;
 };
-
-// Default catalog products (images left empty as user will upload through CMS)
-export const DEFAULT_SHOP_PRODUCTS: ShopProduct[] = [
-  {
-    id: "prod-1",
-    name: "Bamboo Table Lamp",
-    slug: "bamboo-table-lamp",
-    category: "Home Decor",
-    price: 1999,
-    originalPrice: 2499,
-    rating: 4.8,
-    reviewsCount: "1.2k reviews",
-    isBestSeller: true,
-    image: "",
-  },
-  {
-    id: "prod-2",
-    name: "Hanging Planter",
-    slug: "hanging-planter",
-    category: "Home Decor",
-    price: 799,
-    originalPrice: 999,
-    rating: 4.6,
-    reviewsCount: "856 reviews",
-    image: "",
-  },
-  {
-    id: "prod-3",
-    name: "Bamboo Water Bottle",
-    slug: "bamboo-water-bottle",
-    category: "Lifestyle",
-    price: 999,
-    originalPrice: 1299,
-    rating: 4.7,
-    reviewsCount: "742 reviews",
-    image: "",
-  },
-  {
-    id: "prod-4",
-    name: "Wooden Bookshelf",
-    slug: "wooden-bookshelf",
-    category: "Home Decor",
-    price: 2499,
-    originalPrice: 3199,
-    rating: 4.8,
-    reviewsCount: "620 reviews",
-    image: "",
-  },
-  {
-    id: "prod-5",
-    name: "Bamboo Cutlery Set",
-    slug: "bamboo-cutlery-set",
-    category: "Kitchen",
-    price: 599,
-    originalPrice: 799,
-    rating: 4.9,
-    reviewsCount: "1.5k reviews",
-    isBestSeller: true,
-    image: "",
-  },
-  {
-    id: "prod-6",
-    name: "Airtight Storage Jar",
-    slug: "storage-jar",
-    category: "Kitchen",
-    price: 849,
-    originalPrice: 1099,
-    rating: 4.7,
-    reviewsCount: "430 reviews",
-    image: "",
-  },
-  {
-    id: "prod-7",
-    name: "Bamboo Desk Organizer",
-    slug: "bamboo-desk-organizer",
-    category: "Accessories",
-    price: 1299,
-    originalPrice: 1699,
-    rating: 4.8,
-    reviewsCount: "512 reviews",
-    image: "",
-  },
-  {
-    id: "prod-8",
-    name: "Woven Bamboo Basket",
-    slug: "woven-bamboo-basket",
-    category: "Home Decor",
-    price: 1199,
-    originalPrice: 1499,
-    rating: 4.7,
-    reviewsCount: "389 reviews",
-    isBestSeller: true,
-    image: "",
-  },
-  {
-    id: "prod-9",
-    name: "Bamboo Cutting Board",
-    slug: "cutting-board",
-    category: "Kitchen",
-    price: 1499,
-    originalPrice: 1899,
-    rating: 4.9,
-    reviewsCount: "890 reviews",
-    image: "",
-  },
-  {
-    id: "prod-10",
-    name: "Bamboo Tea Tumblers (Set of 2)",
-    slug: "bamboo-tea-tumblers",
-    category: "Kitchen",
-    price: 899,
-    originalPrice: 1199,
-    rating: 4.6,
-    reviewsCount: "284 reviews",
-    image: "",
-  },
-  {
-    id: "prod-11",
-    name: "Outdoor Bamboo Lantern",
-    slug: "outdoor-bamboo-lantern",
-    category: "Outdoor",
-    price: 1799,
-    originalPrice: 2299,
-    rating: 4.8,
-    reviewsCount: "450 reviews",
-    image: "",
-  },
-  {
-    id: "prod-12",
-    name: "Bamboo Fiber Bento Box",
-    slug: "bamboo-fiber-bento-box",
-    category: "Lifestyle",
-    price: 1099,
-    originalPrice: 1399,
-    rating: 4.7,
-    reviewsCount: "670 reviews",
-    isBestSeller: true,
-    image: "",
-  },
-];
-
-const DEFAULT_CATEGORIES = [
-  { name: "Home Decor", count: 24 },
-  { name: "Kitchen", count: 18 },
-  { name: "Lifestyle", count: 12 },
-  { name: "Accessories", count: 10 },
-  { name: "Outdoor", count: 8 },
-];
 
 const SORT_OPTIONS = [
   { label: "Popularity", value: "popularity" },
@@ -192,34 +45,48 @@ const SORT_OPTIONS = [
 const ITEMS_PER_PAGE = 9;
 
 export function ShopCatalogView({
-  products = DEFAULT_SHOP_PRODUCTS,
-  categories = DEFAULT_CATEGORIES,
+  products,
+  categories,
   initialCategory,
+  initialSearch,
 }: {
-  products?: ShopProduct[];
-  categories?: Array<{ name: string; count: number | string }>;
+  products: ShopProduct[];
+  categories: Array<{ name: string; slug: string; count: number | string }>;
   initialCategory?: string;
+  initialSearch?: string;
 }) {
   const { addItem } = useCart();
-  const activeCategories = categories?.length ? categories : DEFAULT_CATEGORIES;
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const { isFavorite, isPending, isLoading: favoritesLoading, toggleFavorite } = useFavorites();
+  const activeCategories = categories;
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearch ?? "");
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
     if (initialCategory) {
       const decoded = decodeURIComponent(initialCategory);
       const matched = activeCategories.find(
-        (c) => c.name.toLowerCase() === decoded.toLowerCase()
+        (c) => c.name.toLowerCase() === decoded.toLowerCase() || c.slug.toLowerCase() === decoded.toLowerCase()
       );
       return [matched ? matched.name : decoded];
     }
     return [];
   });
 
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  useEffect(() => {
+    // Keep catalog filters in sync with a search submitted from the global navbar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearchQuery(initialSearch ?? "");
+    setCurrentPage(1);
+  }, [initialSearch]);
+
   useEffect(() => {
     if (initialCategory) {
       const decoded = decodeURIComponent(initialCategory);
       const matched = activeCategories.find(
-        (c) => c.name.toLowerCase() === decoded.toLowerCase()
+        (c) => c.name.toLowerCase() === decoded.toLowerCase() || c.slug.toLowerCase() === decoded.toLowerCase()
       );
+      // This effect synchronizes component state with a changed URL category.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedCategories([matched ? matched.name : decoded]);
       setCurrentPage(1);
     }
@@ -227,8 +94,6 @@ export function ShopCatalogView({
   const [maxPrice, setMaxPrice] = useState<number>(5000);
   const [selectedSort, setSelectedSort] = useState<string>("popularity");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [wishlist, setWishlist] = useState<Set<string>>(new Set());
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [addedItemName, setAddedItemName] = useState<string | null>(null);
 
   // Accordion open/close states
@@ -236,16 +101,14 @@ export function ShopCatalogView({
   const [isPriceOpen, setIsPriceOpen] = useState(true);
   const [isSortOpen, setIsSortOpen] = useState(true);
 
-  // Toggle wishlist heart
-  const toggleWishlist = (id: string) => {
-    setWishlist((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
+  const toggleWishlist = (product: ShopProduct) => {
+    void toggleFavorite({
+      slug: product.slug,
+      name: product.name,
+      category: product.category,
+      priceInPaise: Math.round(product.price * 100),
+      compareAtPriceInPaise: Math.round(product.originalPrice * 100),
+      imageUrl: product.image || null,
     });
   };
 
@@ -618,7 +481,7 @@ export function ShopCatalogView({
             /* 3-column responsive grid matching user request */
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {paginatedProducts.map((product) => {
-                const isLiked = wishlist.has(product.id);
+                const isLiked = isFavorite(product.slug);
 
                 return (
                   <article
@@ -638,9 +501,11 @@ export function ShopCatalogView({
                         {/* Wishlist Heart Button */}
                         <button
                           type="button"
-                          onClick={() => toggleWishlist(product.id)}
+                          onClick={() => toggleWishlist(product)}
+                          disabled={favoritesLoading || isPending(product.slug)}
                           aria-label={isLiked ? "Remove from wishlist" : "Add to wishlist"}
-                          className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white"
+                          aria-pressed={isLiked}
+                          className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
                         >
                           <Heart
                             className={cn(
@@ -688,9 +553,14 @@ export function ShopCatalogView({
                             ₹{product.price.toLocaleString("en-IN")}
                           </span>
                           {product.originalPrice > product.price && (
-                            <span className="text-xs sm:text-sm text-muted line-through font-normal">
-                              ₹{product.originalPrice.toLocaleString("en-IN")}
-                            </span>
+                            <>
+                              <span className="text-xs sm:text-sm text-muted line-through font-normal">
+                                ₹{product.originalPrice.toLocaleString("en-IN")}
+                              </span>
+                              <span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">
+                                {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
+                              </span>
+                            </>
                           )}
                         </div>
                       </div>
@@ -713,7 +583,7 @@ export function ShopCatalogView({
             /* List View */
             <div className="space-y-4">
               {paginatedProducts.map((product) => {
-                const isLiked = wishlist.has(product.id);
+                const isLiked = isFavorite(product.slug);
 
                 return (
                   <article
@@ -728,8 +598,11 @@ export function ShopCatalogView({
                       )}
                       <button
                         type="button"
-                        onClick={() => toggleWishlist(product.id)}
-                        className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white"
+                        onClick={() => toggleWishlist(product)}
+                        disabled={favoritesLoading || isPending(product.slug)}
+                        aria-label={isLiked ? "Remove from wishlist" : "Add to wishlist"}
+                        aria-pressed={isLiked}
+                        className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
                       >
                         <Heart
                           className={cn(
@@ -774,9 +647,14 @@ export function ShopCatalogView({
                             ₹{product.price.toLocaleString("en-IN")}
                           </span>
                           {product.originalPrice > product.price && (
-                            <span className="text-sm text-muted line-through font-normal">
-                              ₹{product.originalPrice.toLocaleString("en-IN")}
-                            </span>
+                            <>
+                              <span className="text-sm text-muted line-through font-normal">
+                                ₹{product.originalPrice.toLocaleString("en-IN")}
+                              </span>
+                              <span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">
+                                {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
+                              </span>
+                            </>
                           )}
                         </div>
                       </div>
@@ -845,3 +723,6 @@ export function ShopCatalogView({
     </div>
   );
 }
+
+
+

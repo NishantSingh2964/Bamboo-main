@@ -3,91 +3,16 @@ import { ArrowRight, Lamp, Utensils, Sparkles, ShoppingBag, Trees } from "lucide
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
-import type { CmsCategoriesSection } from "@/sanity/lib/content";
+import type { StoreCategory } from "@/lib/store-catalog";
 
-export type CategoryItem = {
-  name: string;
-  tagline: string;
-  count: string;
-  slug: string;
-  icon: typeof Lamp;
-  image?: unknown;
-};
-
-export const DEFAULT_CATEGORIES: CategoryItem[] = [
-  {
-    name: "Home Decor",
-    tagline: "Lamps, planters & vases",
-    count: "24 Products",
-    slug: "Home Decor",
-    icon: Lamp,
-  },
-  {
-    name: "Kitchen",
-    tagline: "Bowls, boards & utensils",
-    count: "18 Products",
-    slug: "Kitchen",
-    icon: Utensils,
-  },
-  {
-    name: "Lifestyle",
-    tagline: "Bento boxes & organizers",
-    count: "12 Products",
-    slug: "Lifestyle",
-    icon: Sparkles,
-  },
-  {
-    name: "Accessories",
-    tagline: "Bottles, cutlery & straws",
-    count: "10 Products",
-    slug: "Accessories",
-    icon: ShoppingBag,
-  },
-  {
-    name: "Outdoor",
-    tagline: "Lanterns & patio decor",
-    count: "8 Products",
-    slug: "Outdoor",
-    icon: Trees,
-  },
-];
+const categoryIcons = [Lamp, Utensils, Sparkles, ShoppingBag, Trees];
 
 export function CategoriesSection({
-  content,
+  categories,
 }: {
-  content?: CmsCategoriesSection;
+  categories: StoreCategory[];
 }) {
-  const categories: CategoryItem[] = content?.featuredCategories?.length
-    ? content.featuredCategories.map((c, idx) => {
-        const fallback = DEFAULT_CATEGORIES[idx % DEFAULT_CATEGORIES.length];
-        const countLabel = c.productCount
-          ? c.productCount
-          : typeof c.calculatedProductCount === "number" && c.calculatedProductCount > 0
-            ? `${c.calculatedProductCount} ${c.calculatedProductCount === 1 ? "Product" : "Products"}`
-            : fallback.count;
-
-        return {
-          name: c.title || fallback.name,
-          tagline: c.description || fallback.tagline,
-          count: countLabel,
-          slug: c.title || fallback.slug,
-          icon: fallback.icon,
-          image: c.image,
-        };
-      })
-    : content?.categories?.length
-      ? content.categories.map((c, idx) => {
-          const fallback = DEFAULT_CATEGORIES[idx % DEFAULT_CATEGORIES.length];
-          return {
-            name: c.name || fallback.name,
-            tagline: c.description || fallback.tagline,
-            count: c.productCount || fallback.count,
-            slug: c.name || fallback.slug,
-            icon: fallback.icon,
-            image: c.image,
-          };
-        })
-      : DEFAULT_CATEGORIES;
+  if (categories.length === 0) return null;
 
   const gridColsClass =
     categories.length === 2
@@ -106,14 +31,13 @@ export function CategoriesSection({
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-leaf px-3.5 py-1 text-xs font-bold uppercase tracking-[0.2em] text-primary shadow-2xs border border-primary/15">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              <span>{content?.eyebrow ?? "Curated Collections"}</span>
+              <span>Curated Collections</span>
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal leading-tight text-text">
-              {content?.heading ?? "Shop by Category"}
+              Shop by Category
             </h2>
             <p className="mt-3 max-w-xl text-sm sm:text-base leading-7 text-muted">
-              {content?.description ??
-                "Explore our consciously crafted bamboo collections designed for every corner of your home."}
+              Explore our consciously crafted bamboo collections designed for every corner of your home.
             </p>
           </div>
 
@@ -128,21 +52,22 @@ export function CategoriesSection({
 
         {/* Responsive Category Cards Grid */}
         <div className={`grid gap-5 ${gridColsClass}`}>
-          {categories.map((category) => {
-            const IconComponent = category.icon;
+          {categories.map((category, index) => {
+            const IconComponent = categoryIcons[index % categoryIcons.length];
             const targetUrl = `/shop?category=${encodeURIComponent(category.slug)}`;
+            const productCount = category.productCount;
 
             return (
               <Link
-                key={category.name}
+                key={category._id}
                 href={targetUrl}
                 className="group relative flex flex-col justify-end overflow-hidden rounded-xl border border-primary/15 bg-[#f5f1eb] shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/35 aspect-[3/4] min-h-[280px] sm:min-h-[320px]"
               >
                 {/* Full-Bleed Background Image (No padding, full width & height) */}
                 <div className="absolute inset-0 h-full w-full overflow-hidden">
-                  {category.image ? (
+                  {category.imageUrl ? (
                     <CmsImageSlot
-                      image={category.image}
+                      image={category.imageUrl}
                       alt={category.name}
                       label={`${category.name} image`}
                       className="h-full w-full rounded-none border-0"
@@ -162,7 +87,7 @@ export function CategoriesSection({
 
                 {/* Top-Left Item Count Badge */}
                 <span className="absolute left-3 top-3 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-primary shadow-xs backdrop-blur-xs">
-                  {category.count}
+                  {productCount} {productCount === 1 ? "Product" : "Products"}
                 </span>
 
                 {/* Overlaid Lower Text Content */}
@@ -171,7 +96,7 @@ export function CategoriesSection({
                     {category.name}
                   </h3>
                   <p className="mt-1 text-xs text-white/80 line-clamp-1">
-                    {category.tagline}
+                    {category.description || "Explore this collection"}
                   </p>
 
                   {/* Bottom Link Indicator */}

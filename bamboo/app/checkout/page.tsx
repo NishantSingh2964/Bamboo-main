@@ -1,21 +1,36 @@
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, ShieldCheck, Truck } from "lucide-react";
+import { currentUser } from "@clerk/nextjs/server";
+import { Check } from "lucide-react";
 import { SiteShell } from "@/components/layout/site-shell";
-import { Button } from "@/components/ui/button";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
 import { Container } from "@/components/ui/container";
 import { CheckoutOrderSummary } from "@/components/checkout/checkout-order-summary";
+import { CheckoutForm, type CheckoutAddress } from "@/components/checkout/checkout-form";
 import { PromiseCta } from "@/components/home/promise-cta";
 import { getCheckoutPageContent, getHomePageContent } from "@/sanity/lib/content";
 
-const fieldClassName = "mt-2 h-12 w-full rounded-xl border border-primary/15 bg-cream/70 px-4 text-sm text-text outline-none transition placeholder:text-muted/65 hover:border-primary/30 focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10";
-
-export default async function CheckoutPage() {
-  const [pageContent, homeContent] = await Promise.all([
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ payment?: string }>;
+}) {
+  const [pageContent, homeContent, user] = await Promise.all([
     getCheckoutPageContent(),
     getHomePageContent(),
+    currentUser(),
   ]);
+  const params = searchParams ? await searchParams : {};
   const hero = pageContent?.hero;
+  const initialAddress: CheckoutAddress = {
+    fullName: [user?.firstName, user?.lastName].filter(Boolean).join(" "),
+    email: user?.primaryEmailAddress?.emailAddress ?? "",
+    phone: user?.primaryPhoneNumber?.phoneNumber ?? "",
+    addressLine1: "",
+    addressLine2: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    country: "India",
+  };
 
   return (
     <SiteShell minimalNav>
@@ -53,7 +68,7 @@ export default async function CheckoutPage() {
                   </li>
                   <li aria-hidden="true" className="h-px w-4 bg-primary/25 sm:w-7" />
                   <li className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-white/65 py-1.5 pl-1.5 pr-3 text-muted">
-                    <span className="grid h-7 w-7 place-items-center rounded-full border border-primary/15 bg-cream text-muted">3</span>Review
+                    <span className="grid h-7 w-7 place-items-center rounded-full border border-primary/15 bg-cream text-muted">3</span>Confirmation
                   </li>
                 </ol>
               </div>
@@ -65,62 +80,7 @@ export default async function CheckoutPage() {
           <Container>
             <div className="mx-auto grid max-w-5xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
               <div>
-                <Link href="/cart" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-accent">
-                  <ArrowLeft className="h-4 w-4" />Back to your cart
-                </Link>
-
-                <form className="space-y-6">
-                  <section className="rounded-2xl border border-primary/10 bg-white p-5 shadow-sm sm:p-7">
-                    <div className="mb-6 flex items-start gap-3 border-b border-primary/10 pb-5">
-                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-leaf text-primary shadow-sm"><Truck className="h-6 w-6" /></span>
-                      <div>
-                        <h2 className="font-serif text-2xl text-text">Shipping information</h2>
-                        <p className="mt-1 text-sm text-muted">Your details help us get your order to the right place.</p>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <label className="text-sm font-medium text-text sm:col-span-2" htmlFor="full-name">Full name
-                        <input id="full-name" name="name" autoComplete="name" required className={fieldClassName} placeholder="Name on the order" />
-                      </label>
-                      <label className="text-sm font-medium text-text" htmlFor="email">Email address
-                        <input id="email" name="email" type="email" autoComplete="email" required className={fieldClassName} placeholder="you@example.com" />
-                      </label>
-                      <label className="text-sm font-medium text-text" htmlFor="phone">Phone number
-                        <input id="phone" name="phone" type="tel" autoComplete="tel" required className={fieldClassName} placeholder="For delivery updates" />
-                      </label>
-                      <label className="text-sm font-medium text-text sm:col-span-2" htmlFor="address">Street address
-                        <input id="address" name="address" autoComplete="street-address" required className={fieldClassName} placeholder="House number and street" />
-                      </label>
-                      <label className="text-sm font-medium text-text" htmlFor="apartment">Apartment, suite <span className="font-normal text-muted">(optional)</span>
-                        <input id="apartment" name="apartment" autoComplete="address-line2" className={fieldClassName} placeholder="Apartment, floor, etc." />
-                      </label>
-                      <label className="text-sm font-medium text-text" htmlFor="city">City
-                        <input id="city" name="city" autoComplete="address-level2" required className={fieldClassName} placeholder="Your city" />
-                      </label>
-                      <label className="text-sm font-medium text-text" htmlFor="state">State
-                        <input id="state" name="state" autoComplete="address-level1" required className={fieldClassName} placeholder="Your state" />
-                      </label>
-                      <label className="text-sm font-medium text-text" htmlFor="postal-code">PIN code
-                        <input id="postal-code" name="postalCode" autoComplete="postal-code" inputMode="numeric" required className={fieldClassName} placeholder="6-digit PIN code" />
-                      </label>
-                    </div>
-                  </section>
-
-                  <div className="rounded-2xl border border-primary/10 bg-leaf/60 p-4 sm:p-5">
-                    <div className="flex items-start gap-3">
-                      <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                      <div>
-                        <p className="text-sm font-semibold text-text">Your information stays protected</p>
-                        <p className="mt-1 text-xs leading-5 text-muted">We’ll only use these details to process and deliver your order.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Button className="h-12 w-full gap-2 rounded-full text-sm shadow-md shadow-primary/15 sm:w-auto sm:min-w-64">
-                    Continue to payment <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </form>
+                <CheckoutForm initialAddress={initialAddress} paymentCancelled={params.payment === "cancelled"} />
               </div>
 
               <CheckoutOrderSummary />

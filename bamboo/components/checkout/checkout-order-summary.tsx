@@ -63,17 +63,17 @@ export function CheckoutOrderSummary() {
         </div>
         <div className="flex justify-between text-muted">
           <span>Shipping</span>
-          <span className="text-xs">Calculated after delivery details</span>
+          <span className="text-xs">Not included</span>
         </div>
         <div className="flex justify-between text-muted">
           <span>Taxes</span>
-          <span className="text-xs">Calculated at checkout</span>
+          <span className="text-xs">Not included</span>
         </div>
         <div className="flex justify-between border-t border-primary/10 pt-4 text-base font-semibold text-text">
-          <span>Items subtotal</span>
+          <span>Charged by Stripe</span>
           <span>{isReady ? formatPrice(subtotal) : "..."}</span>
         </div>
-        <p className="text-xs text-muted">Shipping and applicable taxes are not included.</p>
+        <p className="text-xs text-muted">The current checkout charges the items subtotal only.</p>
       </div>
 
       <div className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-leaf/70 px-3 py-3 text-xs text-muted">

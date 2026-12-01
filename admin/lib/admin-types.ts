@@ -4,10 +4,46 @@ export interface Item {
   slug: string;
   description: string;
   category: string;
+  occasionIds?: string[];
+  stockQuantity?: number | null;
   priceInPaise: number;
+  compareAtPriceInPaise: number | null;
+  costPriceInPaise: number | null;
+  isPublished?: boolean;
+  homepageCollection?: "trending" | "featured-products" | null;
   currency: "INR";
   imageUrl: string | null;
   imagePublicId: string | null;
+  imageUrls?: string[];
+  imagePublicIds?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl: string | null;
+  imagePublicId: string | null;
+  showOnStorefront: boolean;
+  sortOrder: number;
+  productCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Occasion {
+  _id: string;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl: string | null;
+  imagePublicId: string | null;
+  showOnStorefront: boolean;
+  sortOrder: number;
+  productCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -19,6 +55,8 @@ export type OrderStatus =
   | "shipped"
   | "delivered"
   | "cancelled";
+
+export type PaymentStatus = "unpaid" | "paid" | "failed" | "expired";
 
 export interface Order {
   _id: string;
@@ -45,6 +83,7 @@ export interface Order {
   subtotalInPaise: number;
   currency: "INR";
   status: OrderStatus;
+  paymentStatus?: PaymentStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -58,5 +97,17 @@ export interface AdminUser {
   primaryPhoneNumber: string | null;
   createdAt: number;
   lastSignInAt: number | null;
-  role: "admin" | "user";
+  role: "superadmin" | "admin" | "user";
+}
+
+export interface AdminAccessRequest {
+  _id: string;
+  userId: string;
+  name: string;
+  email: string;
+  status: "pending" | "approved" | "rejected";
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

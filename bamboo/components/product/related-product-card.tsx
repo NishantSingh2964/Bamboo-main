@@ -4,10 +4,21 @@ import { useState } from "react";
 import Link from "next/link";
 import { Heart, Star, ShoppingCart, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { CmsProduct } from "@/sanity/lib/content";
-import { urlFor } from "@/sanity/lib/image";
-import type { SanityImageSource } from "@sanity/image-url";
 import { useCart } from "@/components/cart/cart-provider";
+import { useFavorites } from "@/components/favorites/favorites-provider";
+
+export interface RelatedProductData {
+  _id?: string;
+  title?: string;
+  slug?: { current?: string };
+  price?: number;
+  compareAtPrice?: number;
+  shortDescription?: string;
+  image?: unknown;
+  cloudinaryImages?: Array<{ url?: string; alt?: string }>;
+  isBestseller?: boolean;
+  category?: { title?: string };
+}
 
 function resolveImageUrl(img?: unknown): string {
   if (!img) return "";
@@ -15,13 +26,6 @@ function resolveImageUrl(img?: unknown): string {
   if (typeof img === "object" && img !== null) {
     const obj = img as Record<string, unknown>;
     if (typeof obj.url === "string") return obj.url;
-    if (obj.asset || obj._ref) {
-      try {
-        return urlFor(img as SanityImageSource).width(800).url();
-      } catch {
-        return "";
-      }
-    }
   }
   return "";
 }
@@ -29,27 +33,39 @@ function resolveImageUrl(img?: unknown): string {
 export function RelatedProductCard({
   product,
   index = 0,
+  favoritePriceInPaise,
+  favoriteCompareAtPriceInPaise,
 }: {
-  product: CmsProduct;
+  product: RelatedProductData;
   index?: number;
+  favoritePriceInPaise?: number;
+  favoriteCompareAtPriceInPaise?: number | null;
 }) {
   const { addItem } = useCart();
-  const [isLiked, setIsLiked] = useState(false);
+  const { isFavorite, isPending, isLoading: favoritesLoading, toggleFavorite } = useFavorites();
   const [isAdded, setIsAdded] = useState(false);
 
   const imageUrl = resolveImageUrl(product.image) || product.cloudinaryImages?.[0]?.url || "";
-  const numPrice = typeof product.price === "number"
-    ? (product.price < 150 ? Math.round(product.price * 80) : product.price)
-    : 799;
-  const origPrice = typeof product.compareAtPrice === "number"
-    ? (product.compareAtPrice < 150 ? Math.round(product.compareAtPrice * 80) : product.compareAtPrice)
-    : Math.round(numPrice * 1.25);
+  const numPrice = favoritePriceInPaise !== undefined
+    ? favoritePriceInPaise / 100
+    : typeof product.price === "number"
+      ? (product.price < 150 ? Math.round(product.price * 80) : product.price)
+      : 799;
+  const origPrice = favoriteCompareAtPriceInPaise !== undefined
+    ? (favoriteCompareAtPriceInPaise === null ? numPrice : favoriteCompareAtPriceInPaise / 100)
+    : typeof product.compareAtPrice === "number"
+      ? (product.compareAtPrice < 150 ? Math.round(product.compareAtPrice * 80) : product.compareAtPrice)
+      : Math.round(numPrice * 1.25);
 
   const title = product.title || "Handcrafted Bamboo";
   const slug = product.slug?.current || "";
+  const isLiked = isFavorite(slug);
   const isBestSeller = product.isBestseller ?? (index === 0);
   const rating = 4.8;
   const reviewsCount = `${120 - index * 8} reviews`;
+  const discountPercent = origPrice > numPrice
+    ? Math.round(((origPrice - numPrice) / origPrice) * 100)
+    : null;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -79,10 +95,19 @@ export function RelatedProductCard({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setIsLiked(!isLiked);
+              void toggleFavorite({
+                slug,
+                name: title,
+                category: product.category?.title ?? "",
+                priceInPaise: Math.round(numPrice * 100),
+                compareAtPriceInPaise: Math.round(origPrice * 100),
+                imageUrl: imageUrl || null,
+              });
             }}
+            disabled={!slug || favoritesLoading || isPending(slug)}
             aria-label={isLiked ? "Remove from wishlist" : "Add to wishlist"}
-            className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white"
+            aria-pressed={isLiked}
+            className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
           >
             <Heart
               className={cn(
@@ -134,6 +159,11 @@ export function RelatedProductCard({
                 ₹{origPrice.toLocaleString("en-IN")}
               </span>
             )}
+            {discountPercent !== null && (
+              <span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">
+                {discountPercent}% OFF
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -164,3 +194,5 @@ export function RelatedProductCard({
     </article>
   );
 }
+
+

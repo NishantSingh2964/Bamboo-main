@@ -1,5 +1,6 @@
 import type { currentUser } from "@clerk/nextjs/server";
 import { AtSign, CalendarDays, Clock3, Mail, Phone, UserRound } from "lucide-react";
+import { SavedShippingDetails } from "@/components/profile/saved-shipping-details";
 
 type ClerkUser = Awaited<ReturnType<typeof currentUser>>;
 
@@ -54,6 +55,8 @@ export function PersonalDetails({ user }: { user: ClerkUser }) {
       <p className="mt-5 rounded-xl border border-primary/5 bg-white/70 px-4 py-3 text-xs leading-5 text-muted">
         To update your name, username, email, or phone, use <span className="font-semibold text-text">Manage account</span> in the Clerk profile menu.
       </p>
+
+      <SavedShippingDetails />
     </section>
   );
 }

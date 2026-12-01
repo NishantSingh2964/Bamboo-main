@@ -122,18 +122,6 @@ export const reelItem = defineType({
   ],
 });
 
-export const categoryCard = defineType({
-  name: "categoryCard",
-  title: "Category Card",
-  type: "object",
-  fields: [
-    defineField({ name: "name", title: "Category Name", type: "string", validation: (Rule) => Rule.required() }),
-    defineField({ name: "description", title: "Description / Tagline", type: "string" }),
-    defineField({ name: "image", title: "Category Image", type: "image", options: { hotspot: true } }),
-    defineField({ name: "productCount", title: "Product Count Text", type: "string" }),
-  ],
-});
-
 export const newsletterCta = defineType({
   name: "newsletterCta",
   title: "Newsletter CTA",

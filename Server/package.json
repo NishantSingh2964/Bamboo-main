@@ -7,7 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate:sanity-catalog": "tsx src/scripts/migrate-sanity-catalog.ts"
   },
   "dependencies": {
     "@clerk/express": "^2.1.100",
@@ -17,6 +18,8 @@
     "express": "^5.1.0",
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
+    "nodemailer": "^10.6.2",
+    "stripe": "^23.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

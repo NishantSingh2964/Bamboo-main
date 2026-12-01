@@ -136,8 +136,8 @@ export async function ProfileLayout({
                   </div>
                   <ChevronRight className="h-4 w-4 text-primary/60" />
                 </div>
-                <p className="mt-3 font-serif text-2xl text-primary">680 <span className="font-sans text-xs font-medium text-muted">available</span></p>
-                <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">Sample balance</p>
+                <p className="mt-3 font-serif text-xl text-primary">Coming soon</p>
+                <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">Rewards balance not active</p>
               </Link>
             </aside>
 

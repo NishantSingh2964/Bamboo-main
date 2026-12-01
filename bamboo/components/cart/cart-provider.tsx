@@ -28,6 +28,7 @@ type CartContextValue = {
   addItem: (product: CartProduct, quantity?: number) => void;
   setQuantity: (slug: string, quantity: number) => void;
   removeItem: (slug: string) => void;
+  clearCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -168,6 +169,10 @@ function removeItem(slug: string) {
   saveCart(cartState.filter((item) => item.slug !== slug));
 }
 
+function clearCart() {
+  saveCart([]);
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const items = useSyncExternalStore(subscribe, getItemsSnapshot, getServerItemsSnapshot);
   const isReady = useSyncExternalStore(subscribe, getReadySnapshot, getServerReadySnapshot);
@@ -179,6 +184,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     addItem,
     setQuantity,
     removeItem,
+    clearCart,
   }), [items, isReady]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -8,15 +8,14 @@ import { Section } from "@/components/ui/section";
 import { ReelsSection } from "@/components/home/reels-section";
 import { StorySection } from "@/components/home/story-section";
 import { CategoriesSection } from "@/components/home/categories-section";
+import { OccasionsSection } from "@/components/home/occasions-section";
 import { FaqSection } from "@/components/home/faq-section";
 import { GlobalNewsletterCta } from "@/components/home/newsletter-cta";
 import { HomeProductCard } from "@/components/home/home-product-card";
 import { PromiseCta } from "@/components/home/promise-cta";
 import type { Product } from "@/lib/site-data";
-import { products } from "@/lib/site-data";
-import { getAllProducts, getHomePageContent } from "@/sanity/lib/content";
-import { urlFor } from "@/sanity/lib/image";
-import type { SanityImageSource } from "@sanity/image-url";
+import { getHomePageContent } from "@/sanity/lib/content";
+import { getStoreCategories, getStoreHomepageProducts, getStoreOccasions, type StoreProduct } from "@/lib/store-catalog";
 import { Leaf, ShieldCheck, House, Truck, ArrowRight, Star, CheckCircle2, Quote } from "lucide-react";
 
 export const revalidate = 0;
@@ -57,54 +56,91 @@ const testimonials = [
   },
 ];
 
+type HomeCardProduct = Product & {
+  image?: unknown;
+  isBestseller?: boolean;
+  favoriteCount?: number;
+};
+
+function toHomeCardProduct(item: StoreProduct, favoriteCount?: number): HomeCardProduct {
+  const currentPrice = item.priceInPaise / 100;
+  return {
+    name: item.name,
+    slug: item.slug,
+    category: item.category || "Uncategorized",
+    price: `₹${currentPrice.toLocaleString("en-IN")}`,
+    rating: "4.8",
+    material: "Bamboo",
+    image: item.imageUrl ?? "",
+    currentPrice,
+    originalPrice: item.compareAtPriceInPaise == null
+      ? currentPrice
+      : item.compareAtPriceInPaise / 100,
+    isBestseller: false,
+    ...(favoriteCount === undefined ? {} : { favoriteCount }),
+  };
+}
+
+function HomeProductCollection({
+  title,
+  description,
+  products,
+  emptyMessage,
+}: {
+  title: string;
+  description: string;
+  products: HomeCardProduct[];
+  emptyMessage: string;
+}) {
+  return (
+    <Section className="border-t border-primary/10 bg-white">
+      <Container>
+        <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-leaf px-3.5 py-1 text-xs font-bold uppercase tracking-[0.2em] text-primary shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              <span>{title}</span>
+            </div>
+            <h2 className="font-serif text-3xl font-normal leading-tight text-text sm:text-4xl lg:text-5xl">
+              {title}
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-7 text-muted sm:text-base">{description}</p>
+          </div>
+          <Link
+            href="/shop"
+            className="group inline-flex items-center gap-2 self-start rounded-full border border-primary/20 bg-white px-5 py-2.5 text-xs font-semibold text-text shadow-xs transition-colors hover:border-primary hover:bg-leaf/40 sm:self-auto sm:text-sm"
+          >
+            <span>View all</span>
+            <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-1" />
+          </Link>
+        </div>
+        {products.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {products.map((product, index) => (
+              <HomeProductCard key={product.slug} product={product} index={index} />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-primary/10 bg-cream px-6 py-8 text-center text-sm text-muted">
+            {emptyMessage}
+          </p>
+        )}
+      </Container>
+    </Section>
+  );
+}
+
 export default async function Home() {
-  const [content, cmsProducts] = await Promise.all([
+  const [content, homepageProducts, categories, occasions] = await Promise.all([
     getHomePageContent(),
-    getAllProducts(),
+    getStoreHomepageProducts(),
+    getStoreCategories(),
+    getStoreOccasions(),
   ]);
 
-  // Prioritize products that have images uploaded from Sanity
-  const productsWithImages = cmsProducts?.filter((p) => Boolean(p.image || p.cloudinaryImages?.[0]?.url)) || [];
-  const sourceProducts = productsWithImages.length >= 4
-    ? productsWithImages.slice(0, 4)
-    : (cmsProducts?.length ? cmsProducts.slice(0, 4) : []);
-
-  const featuredProducts = sourceProducts.length
-    ? sourceProducts.map((cms, index) => {
-        let image = "";
-        if (cms.cloudinaryImages?.[0]?.url) {
-          image = cms.cloudinaryImages[0].url;
-        } else if (cms.image && typeof cms.image === "object") {
-          try {
-            image = urlFor(cms.image as SanityImageSource).width(800).url();
-          } catch {
-            image = "";
-          }
-        } else if (typeof cms.image === "string" && cms.image) {
-          image = cms.image;
-        }
-
-        const numPrice = typeof cms.price === "number"
-          ? (cms.price < 150 ? Math.round(cms.price * 80) : cms.price)
-          : 999;
-        const compareAtPrice = typeof cms.compareAtPrice === "number"
-          ? (cms.compareAtPrice < 150 ? Math.round(cms.compareAtPrice * 80) : cms.compareAtPrice)
-          : Math.round(numPrice * 1.25);
-
-        return {
-          name: cms.title || "Bamboo Product",
-          slug: cms.slug?.current || `product-${index + 1}`,
-          category: cms.category?.title || "Home Decor",
-          price: `₹${numPrice.toLocaleString("en-IN")}`,
-          rating: "4.8",
-          material: cms.materials?.map((m) => m.title).filter(Boolean).join(" + ") || "Bamboo",
-          image,
-          currentPrice: numPrice,
-          originalPrice: compareAtPrice,
-          isBestseller: cms.isBestseller ?? (index === 0),
-        };
-      })
-    : products.slice(0, 4);
+  const trendingProducts = homepageProducts.trending.map((item) => toHomeCardProduct(item));
+  const recentlyAddedProducts = homepageProducts.recentlyAdded.map((item) => toHomeCardProduct(item));
+  const mostLovedProducts = homepageProducts.mostLoved.map((item) => toHomeCardProduct(item, item.favoriteCount));
   const hero = content?.hero;
   const featureItems = content?.featureStrip?.length
     ? content.featureStrip.map((item) => ({ title: item.title ?? "", text: item.description ?? "" }))
@@ -126,7 +162,7 @@ export default async function Home() {
   const newsletter = content?.newsletterCta;
 
   return (
-    <SiteShell transparentNav>
+    <SiteShell transparentNav categories={categories} occasions={occasions}>
       <section className="relative -mt-[76px] overflow-hidden bg-cream border-b border-primary/10 min-h-[520px] lg:min-h-[600px] flex items-center">
         {/* Full Hero Section Background Image */}
         <CmsImageSlot
@@ -197,13 +233,13 @@ export default async function Home() {
             <div>
               <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-leaf px-3.5 py-1 text-xs font-bold uppercase tracking-[0.2em] text-primary shadow-2xs border border-primary/15">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                <span>Our Products</span>
+                <span>Trending</span>
               </div>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal leading-tight text-text">
-                The soothing feeling of bamboo
+                Trending with the community
               </h2>
               <p className="mt-3 max-w-xl text-sm sm:text-base leading-7 text-muted">
-                Each piece is thoughtfully crafted from sustainably sourced bamboo — bringing warmth, texture and natural elegance into your everyday spaces.
+                Discover the bamboo essentials customers are loving right now.
               </p>
             </div>
 
@@ -215,24 +251,44 @@ export default async function Home() {
               <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
-          <div className="product-marquee overflow-hidden">
-            <div className="product-marquee-track">
-              {[0, 1].map((copyIndex) => (
-                <div className="product-marquee-group" key={copyIndex} aria-hidden={copyIndex === 1}>
-                  {featuredProducts.map((product, idx) => (
-                    <div className="product-marquee-item" key={`${copyIndex}-${product.slug}`}>
-                      <HomeProductCard product={product} index={idx} />
-                    </div>
-                  ))}
-                </div>
-              ))}
+          {trendingProducts.length > 0 ? (
+            <div className="product-marquee overflow-hidden">
+              <div className="product-marquee-track">
+                {[0, 1].map((copyIndex) => (
+                  <div className="product-marquee-group" key={copyIndex} aria-hidden={copyIndex === 1}>
+                    {trendingProducts.map((product, idx) => (
+                      <div className="product-marquee-item" key={`${copyIndex}-${product.slug}`}>
+                        <HomeProductCard product={product} index={idx} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <p className="rounded-2xl border border-primary/10 bg-white px-6 py-8 text-center text-sm text-muted">
+              No products are available yet.
+            </p>
+          )}
         </Container>
       </Section>
 
       {/* Our Story & Product Utility Section */}
       <StorySection story={story} />
+
+      <HomeProductCollection
+        title="Recently Added"
+        description="Fresh additions to the collection, selected from our newest published products."
+        products={recentlyAddedProducts}
+        emptyMessage="New products will appear here as soon as they are published."
+      />
+
+      <HomeProductCollection
+        title="Most Loved"
+        description="Customer favorites, ranked by the number of people who have added them to their favorites."
+        products={mostLovedProducts}
+        emptyMessage="Customer favorites will appear here as shoppers save products they love."
+      />
 
       <PromiseCta content={newsletter} />
 
@@ -240,10 +296,12 @@ export default async function Home() {
       <ReelsSection content={content?.reelsSection} />
 
       {/* Shop by Category Section */}
-      <CategoriesSection content={content?.categoriesSection} />
+      <CategoriesSection categories={categories} />
+
+      <OccasionsSection occasions={occasions} />
 
       {/* Testimonials Section - Below Shop by Category & Above Footer */}
-      <Section className="bg-cream border-t border-primary/10">
+      <Section id="testimonials" className="bg-cream border-t border-primary/10">
         <Container>
           {/* Section header with trust score badge */}
           <div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">

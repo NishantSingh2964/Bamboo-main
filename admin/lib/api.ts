@@ -29,10 +29,18 @@ export async function apiRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? ` ${error.message}` : "";
+    throw new Error(
+      `Could not reach the Bamboo API at ${apiBaseUrl}. Ensure the Server is running and allows this portal origin.${detail}`,
+    );
+  }
   const responseText = await response.text();
   let payload: unknown;
 

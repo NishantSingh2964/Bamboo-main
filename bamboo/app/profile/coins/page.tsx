@@ -1,14 +1,9 @@
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, BadgePercent, Coins, ShoppingBag } from "lucide-react";
+import { ArrowRight, BadgePercent, Coins, ShoppingBag } from "lucide-react";
 import { SiteShell } from "@/components/layout/site-shell";
 import { Button } from "@/components/ui/button";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
 import { ProfileLayout } from "@/components/profile/profile-layout";
 import { getVanaCoinsPageContent } from "@/sanity/lib/content";
-
-const activity = [
-  { label: "Order reward · VN-2011", date: "November 18, 2026", amount: "+700", kind: "earned" },
-  { label: "Redeemed on order · VN-2011", date: "November 20, 2026", amount: "−20", kind: "used" },
-];
 
 export default function ProfileCoinsPage() {
   return <ProfileCoinsContent />;
@@ -36,8 +31,8 @@ async function ProfileCoinsContent() {
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold"><Coins className="h-4 w-4 text-accent" />{content?.eyebrow ?? "VANA rewards"}</span>
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-white/70">{content?.coinBalanceTitle ?? "Available coin balance"}</p>
-              <p className="mt-1 font-serif text-5xl">680 <span className="text-xl text-white/80">coins</span></p>
-              <p className="mt-3 text-xs text-white/70">Your preview account balance</p>
+              <p className="mt-1 font-serif text-4xl">Coming soon</p>
+              <p className="mt-3 text-xs text-white/70">Your balance will appear when the rewards program is active.</p>
             </div>
             <div className="grid h-36 w-36 shrink-0 place-items-center self-start rounded-full border border-white/15 bg-white/10 p-2 shadow-inner sm:self-center">
               {content?.coinImage ? (
@@ -75,23 +70,13 @@ async function ProfileCoinsContent() {
 
         <section className="rounded-3xl border border-primary/10 bg-white p-5 shadow-sm sm:p-7">
           <div className="flex items-end justify-between gap-3 border-b border-primary/10 pb-4">
-            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Sample account activity</p><h2 className="mt-1 font-serif text-2xl text-text">{content?.activityTitle ?? "Coin history"}</h2></div>
-            <span className="text-xs text-muted">Recent activity</span>
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Account activity</p><h2 className="mt-1 font-serif text-2xl text-text">{content?.activityTitle ?? "Coin history"}</h2></div>
+            <span className="text-xs text-muted">Not active yet</span>
           </div>
-          <div className="divide-y divide-primary/10">
-            {activity.map((entry) => (
-              <div key={`${entry.label}-${entry.amount}`} className="-mx-2 flex items-center justify-between gap-4 rounded-xl px-2 py-4 transition-colors hover:bg-cream/70">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${entry.kind === "earned" ? "bg-leaf text-primary" : "bg-red-50 text-red-600"}`}>
-                    {entry.kind === "earned" ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
-                  </span>
-                  <div className="min-w-0"><p className="truncate text-sm font-medium text-text">{entry.label}</p><p className="mt-1 text-xs text-muted">{entry.date}</p></div>
-                </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${entry.kind === "earned" ? "bg-leaf text-primary" : "bg-red-50 text-red-700"}`}>{entry.amount} coins</span>
-              </div>
-            ))}
+          <div className="py-8 text-center">
+            <p className="text-sm font-semibold text-text">No coin activity available</p>
+            <p className="mt-1 text-xs text-muted">Your real earning and redemption history will appear here once rewards are connected.</p>
           </div>
-          <p className="mt-3 text-xs leading-5 text-muted">This sample activity is for the profile preview. Final earning and redemption terms will be shown in your account.</p>
         </section>
 
         <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-primary/10 bg-leaf/60 p-5 text-center shadow-sm sm:flex-row sm:text-left sm:p-6">

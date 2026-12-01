@@ -4,12 +4,9 @@ import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Container } from "@/components/ui/container";
 import {
-  getProductBySlug,
-  getAllProducts,
   getProductDetailSettings,
   getHomePageContent,
   getSiteBrandSettings,
-  type CmsProduct,
 } from "@/sanity/lib/content";
 import { GlobalNewsletterCta } from "@/components/home/newsletter-cta";
 import { FaqSection } from "@/components/home/faq-section";
@@ -19,9 +16,8 @@ import { ProductTabs } from "@/components/product/product-tabs";
 import { RelatedProductCard } from "@/components/product/related-product-card";
 import { ProductReviewForm } from "@/components/product/product-review-form";
 import { ProductTestimonials } from "@/components/product/product-testimonials";
-import { urlFor } from "@/sanity/lib/image";
-import type { SanityImageSource } from "@sanity/image-url";
 import { Leaf, ShieldCheck, House, Truck, ArrowRight } from "lucide-react";
+import { getStoreCategories, getStoreOccasions, getStoreProducts } from "@/lib/store-catalog";
 
 export const revalidate = 0;
 
@@ -34,103 +30,56 @@ const defaultFeatureStrip = [
   { title: "Fast & Reliable", text: "Shipping" },
 ];
 
-function resolveImageUrl(img?: unknown): string {
-  if (!img) return "";
-  if (typeof img === "string") return img;
-  if (typeof img === "object" && img !== null) {
-    const obj = img as Record<string, unknown>;
-    if (typeof obj.url === "string") return obj.url;
-    if (obj.asset || obj._ref) {
-      try {
-        return urlFor(img as SanityImageSource).width(1200).url();
-      } catch {
-        return "";
-      }
-    }
-  }
-  return "";
-}
-
 export default async function ProductDetailPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
 
-  const [cmsProduct, allProducts, settings, homeContent, brandSettings] = await Promise.all([
-    getProductBySlug(slug),
-    getAllProducts(),
+  const [allProducts, categories, occasions, settings, homeContent, brandSettings] = await Promise.all([
+    getStoreProducts(),
+    getStoreCategories(),
+    getStoreOccasions(),
     getProductDetailSettings(),
     getHomePageContent(),
     getSiteBrandSettings(),
   ]);
 
-  if (!cmsProduct) {
-    const matched = allProducts?.find((p) => p.slug?.current === slug);
-    if (!matched && !allProducts?.length) {
-      notFound();
-    }
-  }
-
-  const currentProduct = cmsProduct || allProducts?.find((p) => p.slug?.current === slug) || allProducts?.[0];
-
+  const currentProduct = allProducts.find((product) => product.slug === slug);
   if (!currentProduct) {
     notFound();
   }
 
-  const title = currentProduct.title || "Handcrafted Bamboo Product";
-  const category = currentProduct.category?.title;
-  const numPrice = typeof currentProduct.price === "number"
-    ? (currentProduct.price < 150 ? Math.round(currentProduct.price * 80) : currentProduct.price)
-    : 999;
-  const origPrice = typeof currentProduct.compareAtPrice === "number"
-    ? (currentProduct.compareAtPrice < 150 ? Math.round(currentProduct.compareAtPrice * 80) : currentProduct.compareAtPrice)
-    : Math.round(numPrice * 1.25);
+  const title = currentProduct.name;
+  const category = currentProduct.category;
+  const numPrice = currentProduct.priceInPaise / 100;
+  const compareAtPrice = currentProduct.compareAtPriceInPaise == null
+    ? undefined
+    : currentProduct.compareAtPriceInPaise / 100;
 
-  // Aggregate all images for this product
-  const galleryImages: GalleryImageItem[] = [];
+  const imageUrls = currentProduct.imageUrls?.filter(
+    (url): url is string => typeof url === "string" && url.length > 0,
+  ) ?? [];
+  const gallerySource = imageUrls.length > 0
+    ? imageUrls
+    : currentProduct.imageUrl
+      ? [currentProduct.imageUrl]
+      : [];
+  const galleryLabels = ["Front View", "Side Angle", "Detail / Texture", "Lifestyle"];
+  const galleryImages: GalleryImageItem[] = gallerySource.map((url, index) => ({
+    url,
+    alt: `${title} - ${galleryLabels[index] ?? `View ${index + 1}`}`,
+    label: galleryLabels[index] ?? `View ${index + 1}`,
+  }));
 
-  // 1. Main image
-  const mainImgUrl = resolveImageUrl(currentProduct.image);
-  if (mainImgUrl) {
-    galleryImages.push({ url: mainImgUrl, alt: `${title} - Front View` });
-  }
-
-  // 2. Additional gallery images from Sanity
-  if (Array.isArray(currentProduct.images)) {
-    for (const [idx, img] of currentProduct.images.entries()) {
-      const url = resolveImageUrl(img);
-      if (url && url !== mainImgUrl) {
-        galleryImages.push({ url, alt: `${title} - Angle ${idx + 1}` });
-      }
-    }
-  }
-
-  // 3. Cloudinary images if present
-  if (Array.isArray(currentProduct.cloudinaryImages)) {
-    for (const [idx, cImg] of currentProduct.cloudinaryImages.entries()) {
-      if (cImg.url && cImg.url !== mainImgUrl) {
-        galleryImages.push({ url: cImg.url, alt: cImg.alt || `${title} - Detail ${idx + 1}` });
-      }
-    }
-  }
-
-  // If still empty, supply title
-  if (galleryImages.length === 0 && mainImgUrl) {
-    galleryImages.push({ url: mainImgUrl, alt: title });
-  }
-
-  // Related products from CMS (excluding current product)
-  const relatedList = (allProducts || [])
-    .filter((p) => p.slug?.current !== currentProduct.slug?.current)
+  const relatedList = allProducts
+    .filter((product) => product.slug !== currentProduct.slug)
     .slice(0, 5);
 
   const featureItems = settings?.featureStrip?.length
     ? settings.featureStrip.map((item) => ({ title: item.title ?? "", text: item.description ?? "" }))
     : defaultFeatureStrip;
 
-  const materialsList = currentProduct.materials?.map((m) => m.title).filter(Boolean) as string[] | undefined;
-
   return (
     <>
-      <Navbar logoImage={brandSettings?.logoImage} logoAlt={brandSettings?.logoImageAlt} />
+      <Navbar logoImage={brandSettings?.logoImage} logoAlt={brandSettings?.logoImageAlt} categories={categories} occasions={occasions} />
       <main className="bg-cream min-h-screen">
         {/* Breadcrumb Navigation */}
         <Container className="py-5">
@@ -165,7 +114,6 @@ export default async function ProductDetailPage(props: { params: Promise<{ slug:
             <ProductGallery
               images={galleryImages}
               productName={title}
-              isBestseller={currentProduct.isBestseller}
             />
 
             {/* Product Details & Purchase Form (Right) */}
@@ -174,9 +122,9 @@ export default async function ProductDetailPage(props: { params: Promise<{ slug:
                 title={title}
                 category={category}
                 price={numPrice}
-                compareAtPrice={origPrice}
-                shortDescription={currentProduct.shortDescription}
-                slug={currentProduct.slug?.current || slug}
+                compareAtPrice={compareAtPrice}
+                shortDescription={currentProduct.description}
+                slug={currentProduct.slug}
                 image={galleryImages[0]?.url}
               />
             </aside>
@@ -211,9 +159,8 @@ export default async function ProductDetailPage(props: { params: Promise<{ slug:
           <Container>
             <ProductTabs
               title={title}
-              shortDescription={currentProduct.shortDescription}
+              shortDescription={currentProduct.description}
               category={category}
-              materials={materialsList}
             />
           </Container>
         </section>
@@ -243,7 +190,20 @@ export default async function ProductDetailPage(props: { params: Promise<{ slug:
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 sm:gap-6">
                 {relatedList.map((item, idx) => (
-                  <RelatedProductCard key={item._id || item.slug?.current} product={item} index={idx} />
+                  <RelatedProductCard
+                    key={item._id}
+                    product={{
+                      _id: item._id,
+                      title: item.name,
+                      slug: { current: item.slug },
+                      shortDescription: item.description,
+                      image: item.imageUrl,
+                      category: { title: item.category },
+                    }}
+                    index={idx}
+                    favoritePriceInPaise={item.priceInPaise}
+                    favoriteCompareAtPriceInPaise={item.compareAtPriceInPaise ?? item.priceInPaise}
+                  />
                 ))}
               </div>
             </Container>

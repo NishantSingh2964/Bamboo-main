@@ -1,3 +1,5 @@
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
 import { SiteShell } from "@/components/layout/site-shell";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
 import { Container } from "@/components/ui/container";
@@ -8,6 +10,11 @@ import { getCartPageContent, getHomePageContent } from "@/sanity/lib/content";
 export const revalidate = 0;
 
 export default async function CartPage() {
+  const { userId } = await auth();
+  if (!userId) {
+    redirect("/sign-in?redirect_url=%2Fcart");
+  }
+
   const [pageContent, homeContent] = await Promise.all([
     getCartPageContent(),
     getHomePageContent(),

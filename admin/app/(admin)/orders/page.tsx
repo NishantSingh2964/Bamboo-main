@@ -25,6 +25,12 @@ function statusTone(status: OrderStatus): "neutral" | "green" | "amber" | "blue"
   return "neutral";
 }
 
+function paymentTone(status: Order["paymentStatus"]): "green" | "amber" | "red" {
+  if (status === "paid") return "green";
+  if (status === "failed" || status === "expired") return "red";
+  return "amber";
+}
+
 function titleCase(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
@@ -117,7 +123,7 @@ export default function OrdersPage() {
           </select>
         </div>
         <div className="overflow-x-auto">
-          <table className="admin-table w-full min-w-[980px] border-collapse text-left">
+          <table className="admin-table w-full min-w-[1080px] border-collapse text-left">
             <thead>
               <tr>
                 <th className="px-5 py-4">Order</th>
@@ -125,17 +131,18 @@ export default function OrdersPage() {
                 <th className="px-4 py-4">Date</th>
                 <th className="px-4 py-4">Items</th>
                 <th className="px-4 py-4">Total</th>
+                <th className="px-4 py-4">Payment</th>
                 <th className="px-4 py-4">Status</th>
                 <th className="px-5 py-4">Manage status</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">Loading orders…</td></tr>
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted">Loading orders…</td></tr>
               ) : visibleOrders.length === 0 ? (
-                <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">No orders found.</td></tr>
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted">No orders found.</td></tr>
               ) : visibleOrders.map((order) => {
-                const options = nextStatuses[order.status];
+                const options = order.paymentStatus === "paid" ? nextStatuses[order.status] : [];
                 const selectedStatus = draftStatuses[order._id] ?? "";
                 const itemQuantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -149,6 +156,7 @@ export default function OrdersPage() {
                     <td className="px-4 py-4 text-muted">{formatDate(order.createdAt)}</td>
                     <td className="px-4 py-4 text-muted">{itemQuantity}</td>
                     <td className="px-4 py-4 font-semibold">{formatRupees(order.subtotalInPaise)}</td>
+                    <td className="px-4 py-4"><Pill tone={paymentTone(order.paymentStatus)}>{titleCase(order.paymentStatus ?? "unpaid")}</Pill></td>
                     <td className="px-4 py-4"><Pill tone={statusTone(order.status)}>{titleCase(order.status)}</Pill></td>
                     <td className="px-5 py-4">
                       {options.length > 0 ? (
@@ -174,7 +182,7 @@ export default function OrdersPage() {
                             {updatingId === order._id ? "Saving…" : "Save"}
                           </button>
                         </div>
-                      ) : <span className="text-[10px] text-muted">Final status</span>}
+                      ) : <span className="text-[10px] text-muted">{order.paymentStatus === "paid" ? "Final status" : "Payment required"}</span>}
                     </td>
                   </tr>
                 );

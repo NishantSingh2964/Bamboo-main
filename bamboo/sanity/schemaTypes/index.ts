@@ -13,11 +13,12 @@ import {
   productDetailPageSettings,
   shopPage,
 } from "./documents/pages";
-import { material, product, productCategory, productReview } from "./documents/product";
+import { material, product, productReview } from "./documents/product";
 import { siteSettings } from "./documents/settings";
 import { profilePageSettings } from "./documents/profile";
+import { favoritesPageSettings } from "./documents/favorites";
 import { vanaCoinsPageSettings } from "./documents/vana-coins";
-import { buttonLink, categoryCard, faqItem, featureItem, heroSection, newsletterCta, policySection, reelItem, seo, testimonial, valueItem } from "./objects/shared";
+import { buttonLink, faqItem, featureItem, heroSection, newsletterCta, policySection, reelItem, seo, testimonial, valueItem } from "./objects/shared";
 
 export const schema: { types: SchemaTypeDefinition[] } = {
   types: [
@@ -29,11 +30,9 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     valueItem,
     testimonial,
     reelItem,
-    categoryCard,
     faqItem,
     policySection,
     siteSettings,
-    productCategory,
     material,
     product,
     productReview,
@@ -49,6 +48,7 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     checkoutPageSettings,
     vanaCoinsPageSettings,
     profilePageSettings,
+    favoritesPageSettings,
     aboutPage,
     faqPage,
     contactPage,
@@ -56,6 +56,4 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     policyCenterSettings,
   ],
 };
-
-
 

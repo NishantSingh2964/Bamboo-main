@@ -16,15 +16,6 @@ export const navItems = [
   { label: "Contact", href: "/contact" },
 ];
 
-export const products: Product[] = [
-  { name: "Bamboo Mug", slug: "bamboo-mug", category: "Kitchen", price: "$24.00", rating: "4.8", material: "Bamboo" },
-  { name: "Serving Bowl", slug: "serving-bowl", category: "Dining", price: "$42.00", rating: "4.9", material: "Bamboo" },
-  { name: "Cutting Board", slug: "cutting-board", category: "Kitchen", price: "$36.00", rating: "4.7", material: "Bamboo" },
-  { name: "Utensil Set", slug: "utensil-set", category: "Kitchen", price: "$28.00", rating: "4.8", material: "Bamboo" },
-  { name: "Storage Jar", slug: "storage-jar", category: "Storage", price: "$32.00", rating: "4.8", material: "Bamboo + Glass" },
-  { name: "Plate Set", slug: "plate-set", category: "Dining", price: "$84.00", rating: "4.7", material: "Bamboo" },
-];
-
 export const posts = [
   {
     title: "The Ultimate Guide to Caring for Your Bamboo Homeware",
@@ -40,9 +31,32 @@ export const posts = [
 ];
 
 export const footerGroups = [
-  { title: "Shop", links: ["All Products", "Bestsellers", "New Arrivals", "Sale"] },
-  { title: "Our Company", links: ["Our Story", "Journal", "Testimonials", "FAQs"] },
-  { title: "Help", links: ["Shipping & Returns", "Contact", "Terms & Privacy"] },
+  {
+    title: "Shop",
+    links: [
+      { label: "All Products", href: "/shop" },
+      { label: "Bestsellers", href: "/shop" },
+      { label: "New Arrivals", href: "/shop" },
+      { label: "Sale", href: "/shop" },
+    ],
+  },
+  {
+    title: "Our Company",
+    links: [
+      { label: "Our Story", href: "/about" },
+      { label: "Journal", href: "/journal" },
+      { label: "Testimonials", href: "/#testimonials" },
+      { label: "FAQs", href: "/faq" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { label: "Shipping & Returns", href: "/shipping-returns" },
+      { label: "Contact", href: "/contact" },
+      { label: "Terms & Privacy", href: "/policies/privacy-policy" },
+    ],
+  },
 ];
 
 export const faqs = [

@@ -49,7 +49,7 @@ export default async function AdminAccessPage() {
           <div className="mx-auto flex w-full justify-center">
             <SignIn routing="hash" forceRedirectUrl="/dashboard" appearance={{ variables: { colorPrimary: "#315a45" }, elements: { rootBox: { display: "flex", width: "100%", maxWidth: "100%", margin: "0 auto", justifyContent: "center" }, card: { width: "100%", maxWidth: "100%", minWidth: 0, margin: "0 auto" } } }} />
           </div>
-          <p className="mt-5 text-center text-[10px] leading-5 text-[#879188]">Administrator access only. If you need an account, contact your VANA workspace owner.</p>
+          <p className="mt-5 text-center text-[10px] leading-5 text-[#879188]">New accounts can request admin access after signing in. The super administrator reviews each request.</p>
         </div>
         <span className="absolute bottom-5 right-6 text-[9px] tracking-[.14em] text-[#a0a99f] sm:right-10">VANA ADMIN · 2026</span>
       </section>

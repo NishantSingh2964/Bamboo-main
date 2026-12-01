@@ -18,6 +18,7 @@ export default function UsersPage() {
   const [roleDrafts, setRoleDrafts] = useState<Record<string, "admin" | "user">>({});
   const [savingId, setSavingId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [error, setError] = useState("");
 
   const loadUsers = useCallback(async () => {
@@ -39,12 +40,26 @@ export default function UsersPage() {
     void loadUsers();
   }, [loadUsers]);
 
+  useEffect(() => {
+    let active = true;
+    void request<{ data: { role: "superadmin" | "admin" | "user" } }>("/api/users/me")
+      .then(({ data }) => {
+        if (active) setIsSuperAdmin(data.role === "superadmin");
+      })
+      .catch((roleError: unknown) => {
+        if (active) setError(roleError instanceof Error ? roleError.message : "Could not verify role permissions.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [request]);
+
   const visibleUsers = useMemo(() => users.filter((entry) => {
     const displayName = `${entry.firstName ?? ""} ${entry.lastName ?? ""} ${entry.username ?? ""} ${entry.primaryEmailAddress ?? ""}`;
     return displayName.toLowerCase().includes(search.toLowerCase());
   }), [users, search]);
 
-  const adminCount = users.filter((entry) => entry.role === "admin").length;
+  const adminCount = users.filter((entry) => entry.role === "admin" || entry.role === "superadmin").length;
 
   async function saveRole(entry: AdminUser) {
     const role = roleDrafts[entry.id];
@@ -75,7 +90,9 @@ export default function UsersPage() {
       <PageHeading
         eyebrow={`Clerk · ${total} accounts`}
         title="Users"
-        description="Review Clerk accounts and manage administrator roles."
+        description={isSuperAdmin
+          ? "Review Clerk accounts and manage administrator roles."
+          : "Review Clerk accounts. Only the super administrator can change roles."}
       />
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <div className="admin-panel px-5 py-4"><p className="text-[10px] text-muted">Total accounts</p><p className="admin-display mt-1 text-2xl">{total}</p></div>
@@ -133,11 +150,15 @@ export default function UsersPage() {
                     <td className="px-4 py-4 text-muted">{entry.primaryPhoneNumber ?? "—"}</td>
                     <td className="px-4 py-4 text-muted">{formatDate(entry.createdAt)}</td>
                     <td className="px-4 py-4">
-                      <Pill tone={entry.role === "admin" ? "green" : "neutral"}>{entry.role}</Pill>
+                      <Pill tone={entry.role === "admin" || entry.role === "superadmin" ? "green" : "neutral"}>{entry.role}</Pill>
                     </td>
                     <td className="px-5 py-4 text-right">
-                      {isSelf ? (
+                      {entry.role === "superadmin" ? (
+                        <span className="text-[10px] font-semibold text-primary">Protected super admin</span>
+                      ) : isSelf ? (
                         <span className="text-[10px] text-muted">Your role</span>
+                      ) : !isSuperAdmin ? (
+                        <span className="text-[10px] text-muted">Super admin only</span>
                       ) : (
                         <div className="inline-flex items-center gap-2">
                           <select

@@ -6,6 +6,7 @@ import { Star, Heart, ShoppingCart, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/lib/site-data";
 import { useCart } from "@/components/cart/cart-provider";
+import { useFavorites } from "@/components/favorites/favorites-provider";
 
 const INR_PRICES: Record<string, { current: number; original: number }> = {
   "bamboo-mug": { current: 599, original: 799 },
@@ -20,12 +21,13 @@ export function HomeProductCard({
   product,
   index = 0,
 }: {
-  product: Product & { image?: unknown; isBestseller?: boolean };
+  product: Product & { image?: unknown; isBestseller?: boolean; favoriteCount?: number };
   index?: number;
 }) {
   const { addItem } = useCart();
-  const [isLiked, setIsLiked] = useState(false);
+  const { isFavorite, isPending, isLoading: favoritesLoading, toggleFavorite } = useFavorites();
   const [isAdded, setIsAdded] = useState(false);
+  const isLiked = isFavorite(product.slug);
 
   const priceData = typeof product.currentPrice === "number"
     ? {
@@ -39,6 +41,9 @@ export function HomeProductCard({
 
   const isBestSeller = product.isBestseller ?? (index === 0 || index === 2);
   const reviewsCount = 98 - index * 6;
+  const discountPercent = priceData.original > priceData.current
+    ? Math.round(((priceData.original - priceData.current) / priceData.original) * 100)
+    : null;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -69,6 +74,12 @@ export function HomeProductCard({
               Best Seller
             </span>
           )}
+          {product.favoriteCount !== undefined && product.favoriteCount > 1 && (
+            <span className="absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 shadow-xs">
+              <Heart className="h-3 w-3 fill-current" />
+              {product.favoriteCount} favorites
+            </span>
+          )}
 
           {/* Wishlist Heart Button */}
           <button
@@ -76,10 +87,19 @@ export function HomeProductCard({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setIsLiked(!isLiked);
+              void toggleFavorite({
+                slug: product.slug,
+                name: product.name,
+                category: product.category,
+                priceInPaise: Math.round(priceData.current * 100),
+                compareAtPriceInPaise: Math.round(priceData.original * 100),
+                imageUrl: typeof product.image === "string" && product.image ? product.image : null,
+              });
             }}
+            disabled={favoritesLoading || isPending(product.slug)}
             aria-label={isLiked ? "Remove from wishlist" : "Add to wishlist"}
-            className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white"
+            aria-pressed={isLiked}
+            className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
           >
             <Heart
               className={cn(
@@ -127,9 +147,16 @@ export function HomeProductCard({
             <span className="text-lg font-bold text-primary">
               ₹{priceData.current.toLocaleString("en-IN")}
             </span>
-            <span className="text-xs sm:text-sm text-muted line-through font-normal">
-              ₹{priceData.original.toLocaleString("en-IN")}
-            </span>
+            {priceData.original > priceData.current && (
+              <span className="text-xs sm:text-sm text-muted line-through font-normal">
+                ₹{priceData.original.toLocaleString("en-IN")}
+              </span>
+            )}
+            {discountPercent !== null && (
+              <span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">
+                {discountPercent}% OFF
+              </span>
+            )}
           </div>
         </div>
       </div>

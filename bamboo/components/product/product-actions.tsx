@@ -7,8 +7,6 @@ import {
   Heart,
   ShoppingBag,
   ShieldCheck,
-  Truck,
-  RotateCcw,
   Check,
   Zap,
   Leaf,
@@ -18,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/components/cart/cart-provider";
+import { useFavorites } from "@/components/favorites/favorites-provider";
 
 export function ProductActions({
   title,
@@ -37,11 +36,12 @@ export function ProductActions({
   image?: string;
 }) {
   const { addItem } = useCart();
+  const { isFavorite, isPending, isLoading: favoritesLoading, toggleFavorite } = useFavorites();
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
-  const [isWishlisted, setIsWishlisted] = useState(false);
   const [pincode, setPincode] = useState("");
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
+  const isWishlisted = isFavorite(slug);
 
   const formattedPrice = `₹${price.toLocaleString("en-IN")}`;
   const formattedComparePrice = compareAtPrice && compareAtPrice > price
@@ -254,13 +254,23 @@ export function ProductActions({
           {/* Wishlist Button */}
           <button
             type="button"
-            onClick={() => setIsWishlisted(!isWishlisted)}
+            onClick={() => void toggleFavorite({
+              slug,
+              name: title,
+              category: category ?? "",
+              priceInPaise: Math.round(price * 100),
+              compareAtPriceInPaise: compareAtPrice === undefined ? null : Math.round(compareAtPrice * 100),
+              imageUrl: image ?? null,
+            })}
+            disabled={!slug || favoritesLoading || isPending(slug)}
             aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={isWishlisted}
             className={cn(
               "h-12 w-12 shrink-0 rounded-xl border flex items-center justify-center transition-colors",
               isWishlisted
                 ? "border-rose-300 bg-rose-50 text-rose-500"
-                : "border-primary/20 bg-white text-muted hover:text-text hover:border-primary"
+                : "border-primary/20 bg-white text-muted hover:text-text hover:border-primary",
+              (favoritesLoading || isPending(slug)) && "cursor-wait opacity-60"
             )}
           >
             <Heart className={cn("h-5 w-5", isWishlisted && "fill-rose-500")} />

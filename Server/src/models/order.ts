@@ -11,6 +11,12 @@ export const orderStatuses = [
 
 export type OrderStatus = (typeof orderStatuses)[number];
 
+export const paymentStatuses = ["unpaid", "paid", "failed", "expired"] as const;
+export type PaymentStatus = (typeof paymentStatuses)[number];
+
+export const receiptEmailStatuses = ["pending", "sending", "sent", "failed"] as const;
+export type ReceiptEmailStatus = (typeof receiptEmailStatuses)[number];
+
 export interface OrderLine {
   itemId: Types.ObjectId;
   name: string;
@@ -39,6 +45,13 @@ export interface OrderRecord {
   subtotalInPaise: number;
   currency: "INR";
   status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  stripeCheckoutSessionId: string | null;
+  stripePaymentIntentId: string | null;
+  paidAt: Date | null;
+  receiptEmailStatus: ReceiptEmailStatus;
+  receiptEmailClaimedAt: Date | null;
+  receiptEmailSentAt: Date | null;
 }
 
 const orderLineSchema = new Schema<OrderLine>(
@@ -76,10 +89,21 @@ const orderSchema = new Schema<OrderRecord>(
     subtotalInPaise: { type: Number, required: true, min: 0 },
     currency: { type: String, enum: ["INR"], default: "INR", required: true },
     status: { type: String, enum: orderStatuses, default: "pending", required: true },
+    paymentStatus: { type: String, enum: paymentStatuses, default: "unpaid", required: true },
+    stripeCheckoutSessionId: { type: String, default: null },
+    stripePaymentIntentId: { type: String, default: null },
+    paidAt: { type: Date, default: null },
+    receiptEmailStatus: { type: String, enum: receiptEmailStatuses, default: "pending", required: true },
+    receiptEmailClaimedAt: { type: Date, default: null },
+    receiptEmailSentAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
 orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index(
+  { stripeCheckoutSessionId: 1 },
+  { unique: true, partialFilterExpression: { stripeCheckoutSessionId: { $type: "string" } } },
+);
 
 export const OrderModel = model<OrderRecord>("Order", orderSchema);

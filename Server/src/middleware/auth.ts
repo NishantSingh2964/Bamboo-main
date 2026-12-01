@@ -7,6 +7,7 @@ declare global {
     interface Locals {
       userId?: string;
       isAdmin?: boolean;
+      isSuperAdmin?: boolean;
     }
   }
 }
@@ -29,17 +30,36 @@ function hasAdminRole(user: User): boolean {
   return "role" in user.privateMetadata && user.privateMetadata.role === "admin";
 }
 
-export function clerkUserRole(user: User): "admin" | "user" {
+function hasSuperAdminEmail(user: User): boolean {
+  const configuredEmail = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!configuredEmail) return false;
+
+  const primaryEmail = user.emailAddresses.find(({ id }) => id === user.primaryEmailAddressId);
+  return primaryEmail?.emailAddress.trim().toLowerCase() === configuredEmail &&
+    primaryEmail.verification?.status === "verified";
+}
+
+export function isSuperAdminClerkUser(user: User): boolean {
+  return hasSuperAdminEmail(user);
+}
+
+export function clerkUserRole(user: User): "superadmin" | "admin" | "user" {
+  if (isSuperAdminClerkUser(user)) return "superadmin";
   return getAdminAllowlist().has(user.id) || hasAdminRole(user) ? "admin" : "user";
 }
 
+export async function isSuperAdminUser(userId: string): Promise<boolean> {
+  const user = await findClerkUser(userId);
+  return user ? isSuperAdminClerkUser(user) : false;
+}
+
 export async function isAdminUser(userId: string): Promise<boolean> {
-  if (getAdminAllowlist().has(userId)) {
-    return true;
-  }
+  if (getAdminAllowlist().has(userId)) return true;
 
   const user = await findClerkUser(userId);
-  return user ? hasAdminRole(user) : false;
+  return user
+    ? isSuperAdminClerkUser(user) || hasAdminRole(user)
+    : false;
 }
 
 export function authenticatedUserId(response: Response): string {
@@ -70,6 +90,19 @@ export const requireAdmin: RequestHandler = async (_request, response, next) => 
     return;
   }
 
+  response.locals.isAdmin = true;
+  next();
+};
+
+export const requireSuperAdmin: RequestHandler = async (_request, response, next) => {
+  const userId = authenticatedUserId(response);
+
+  if (!(await isSuperAdminUser(userId))) {
+    response.status(403).json({ error: "Super administrator access required." });
+    return;
+  }
+
+  response.locals.isSuperAdmin = true;
   response.locals.isAdmin = true;
   next();
 };

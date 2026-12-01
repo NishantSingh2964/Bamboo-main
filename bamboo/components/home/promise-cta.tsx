@@ -6,7 +6,7 @@ import type { CmsHero } from "@/sanity/lib/content";
 
 export function PromiseCta({ content }: { content?: CmsHero }) {
   return (
-    <Section compact className="bg-cream">
+    <Section compact className="bg-cream !py-0">
       <div className="relative flex min-h-[440px] items-center justify-center overflow-hidden rounded-none bg-primary/20 px-8 py-20 text-center text-white sm:py-24 lg:min-h-[480px] lg:py-28">
         <CmsImageSlot
           image={content?.image}

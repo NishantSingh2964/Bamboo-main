@@ -49,35 +49,6 @@ export const homePage = defineType({
       ],
     }),
     defineField({
-      name: "categoriesSection",
-      title: "Shop By Category Section",
-      type: "object",
-      fields: [
-        defineField({ name: "eyebrow", title: "Eyebrow", type: "string", initialValue: "Curated Collections" }),
-        defineField({ name: "heading", title: "Heading", type: "string", initialValue: "Shop by Category" }),
-        defineField({
-          name: "description",
-          title: "Description",
-          type: "text",
-          rows: 2,
-          initialValue: "Explore our consciously crafted bamboo collections designed for every corner of your home.",
-        }),
-        defineField({
-          name: "featuredCategories",
-          title: "Featured Categories (Choose from Product Categories)",
-          description: "Select which categories to feature in the Shop by Category section on the homepage.",
-          type: "array",
-          of: [{ type: "reference", to: [{ type: "productCategory" }] }],
-        }),
-        defineField({
-          name: "categories",
-          title: "Custom Category Cards (Fallback)",
-          type: "array",
-          of: [{ type: "categoryCard" }],
-        }),
-      ],
-    }),
-    defineField({
       name: "faqSection",
       title: "FAQ Section",
       type: "object",

@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { clerkClient } from "@clerk/express";
-import { authenticatedUserId, clerkUserRole, findClerkUser, isAdminUser, requireAdmin, requireAuthentication } from "../middleware/auth.js";
+import { authenticatedUserId, clerkUserRole, findClerkUser, isAdminUser, isSuperAdminClerkUser, requireAdmin, requireAuthentication, requireSuperAdmin } from "../middleware/auth.js";
 import { ApiError } from "../lib/api-error.js";
 import { paginationSchema } from "../lib/pagination.js";
+import { CustomerProfileModel } from "../models/customer-profile.js";
 import { roleUpdateSchema, userIdSchema } from "../schemas/api.js";
 
 const router = Router();
@@ -25,6 +26,16 @@ function toPublicUser(user: NonNullable<Awaited<ReturnType<typeof findClerkUser>
 }
 
 router.use(requireAuthentication);
+
+router.get("/me/profile", async (_request, response) => {
+  const userId = authenticatedUserId(response);
+  const profile = await CustomerProfileModel.findOne({ userId }).lean().exec();
+  response.json({
+    data: profile
+      ? { shippingAddress: profile.shippingAddress, updatedAt: profile.updatedAt }
+      : null,
+  });
+});
 
 router.get("/me", async (_request, response) => {
   const userId = authenticatedUserId(response);
@@ -63,7 +74,7 @@ router.get("/:userId", async (request, response) => {
   response.json({ data: toPublicUser(user) });
 });
 
-router.patch("/:userId/role", requireAdmin, async (request, response) => {
+router.patch("/:userId/role", requireSuperAdmin, async (request, response) => {
   const userId = userIdSchema.parse(request.params.userId);
   const actorId = authenticatedUserId(response);
   const { role } = roleUpdateSchema.parse(request.body);
@@ -75,6 +86,9 @@ router.patch("/:userId/role", requireAdmin, async (request, response) => {
   const user = await findClerkUser(userId);
   if (!user) {
     throw new ApiError(404, "User not found.");
+  }
+  if (isSuperAdminClerkUser(user)) {
+    throw new ApiError(403, "The super administrator's role cannot be changed.");
   }
 
   const updatedUser = await clerkClient.users.updateUserMetadata(userId, {

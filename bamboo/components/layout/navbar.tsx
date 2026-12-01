@@ -2,28 +2,23 @@
 
 import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Show, UserButton } from "@clerk/nextjs";
+import { usePathname, useRouter } from "next/navigation";
+import { Show, UserButton, useAuth } from "@clerk/nextjs";
 import { Container } from "@/components/ui/container";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
 import { useCart } from "@/components/cart/cart-provider";
+import type { StoreCategory, StoreOccasion } from "@/lib/store-catalog";
 // Icons from lucide-react
-import { Search, ChevronDown, Menu, X, ArrowRight, Sparkles, UserRound } from "lucide-react";
+import { Search, ChevronDown, Menu, X, ArrowRight, UserRound } from "lucide-react";
 // Icons from react-icons
 import { FiShoppingBag, FiHeart, FiSearch } from "react-icons/fi";
 import { RiLeafLine } from "react-icons/ri";
-
-const shopCategories = [
-  { name: "All Products", href: "/shop", desc: "Explore our full bamboo range" },
-  { name: "Kitchenware", href: "/shop?category=Kitchen", desc: "Mugs, utensils & cutting boards" },
-  { name: "Dining & Tableware", href: "/shop?category=Dining", desc: "Serving bowls, plates & trays" },
-  { name: "Storage & Home", href: "/shop?category=Storage", desc: "Eco storage jars & organizers" },
-];
 
 const trendingSearches = ["Bamboo Mug", "Serving Bowl", "Cutting Board", "Utensil Set", "Storage Jar"];
 
 const navLinks = [
   { label: "Shop", href: "/shop", hasDropdown: true },
+  { label: "Occasions", href: "/occasions", hasDropdown: true },
   { label: "Our Story", href: "/about" },
   { label: "Journal", href: "/journal" },
   { label: "Contact", href: "/contact" },
@@ -34,15 +29,22 @@ export function Navbar({
   transparentAtTop,
   logoImage,
   logoAlt,
+  categories = [],
+  occasions = [],
 }: {
   minimal?: boolean;
   transparentAtTop?: boolean;
   logoImage?: unknown;
   logoAlt?: string;
+  categories?: StoreCategory[];
+  occasions?: StoreOccasion[];
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { isLoaded, isSignedIn } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isShopHovered, setIsShopHovered] = useState(false);
+  const [isOccasionMenuOpen, setIsOccasionMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -51,7 +53,8 @@ export function Navbar({
   const { items: cartItems, itemCount: cartCount, subtotal, setQuantity, removeItem } = useCart();
 
   const enableTransparent = transparentAtTop ?? (pathname === "/" || pathname === "/about" || pathname === "/shop" || pathname === "/contact" || pathname === "/journal");
-  const isTransparent = enableTransparent && !isScrolled;
+  const isTransparent = enableTransparent && !isScrolled && !isSearchOpen;
+  const searchPanelTop = !isScrolled && showAnnouncement && !minimal ? 108 : 76;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -66,6 +69,7 @@ export function Navbar({
     setIsMobileMenuOpen(false);
     setIsSearchOpen(false);
     setIsShopHovered(false);
+    setIsOccasionMenuOpen(false);
   }, [pathname]);
 
   return (
@@ -123,6 +127,64 @@ export function Navbar({
                     : "text-foreground hover:text-primary font-medium"
                 }`;
 
+                if (item.href === "/occasions") {
+                  return (
+                    <div
+                      key={item.href}
+                      className="relative py-4"
+                      onMouseEnter={() => setIsOccasionMenuOpen(true)}
+                      onMouseLeave={() => setIsOccasionMenuOpen(false)}
+                    >
+                      <Link
+                        href={item.href}
+                        className={linkClasses}
+                        aria-haspopup="true"
+                        aria-expanded={isOccasionMenuOpen}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-200 ${
+                            isOccasionMenuOpen ? "rotate-180 text-primary" : isActive ? "text-primary" : "text-muted"
+                          }`}
+                        />
+                      </Link>
+                      {isOccasionMenuOpen && (
+                        <div className="absolute left-1/2 top-full w-[320px] -translate-x-1/2 rounded-xl border border-primary/10 bg-white p-4 text-foreground shadow-xl animate-in fade-in slide-in-from-top-2 duration-200">
+                          <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-muted">
+                            Shop by Occasion
+                          </p>
+                          <div className="max-h-72 overflow-y-auto">
+                            {occasions.map((occasion) => (
+                              <Link
+                                key={occasion._id}
+                                href={`/occasions/${encodeURIComponent(occasion.slug)}`}
+                                className="block rounded-lg p-2 transition-colors hover:bg-leaf"
+                              >
+                                <span className="block text-sm font-semibold">{occasion.name}</span>
+                                <span className="block line-clamp-1 text-[11px] text-muted">
+                                  {occasion.description || `${occasion.productCount} products for the occasion`}
+                                </span>
+                              </Link>
+                            ))}
+                            {occasions.length === 0 && (
+                              <p className="px-2 py-2 text-xs text-muted">
+                                No occasions are available yet.
+                              </p>
+                            )}
+                          </div>
+                          <Link
+                            href="/occasions"
+                            className="group mt-3 flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-left text-white shadow-[0_8px_18px_rgba(36,77,53,.2)] transition duration-200 hover:-translate-y-0.5 hover:bg-primary-deep hover:shadow-[0_12px_24px_rgba(36,77,53,.28)]"
+                          >
+                            <span><span className="block text-xs font-semibold">Explore all occasions</span><span className="mt-0.5 block text-[10px] font-normal text-white/70">Find a moment worth celebrating</span></span>
+                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 transition group-hover:bg-white/25"><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 if (item.hasDropdown) {
                   return (
                     <div
@@ -142,47 +204,50 @@ export function Navbar({
 
                       {/* Dropdown Menu */}
                       {isShopHovered && (
-                        <div className="absolute left-1/2 top-full w-[480px] -translate-x-1/2 rounded-xl border border-primary/10 bg-white p-6 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200 text-foreground">
-                          <div className="grid grid-cols-2 gap-4">
+                        <div className="absolute left-1/2 top-full w-[600px] -translate-x-1/2 rounded-xl border border-primary/10 bg-white p-6 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200 text-foreground">
+                          <div className="grid grid-cols-2 gap-6">
                             <div className="space-y-3">
                               <p className="text-xs font-bold uppercase tracking-wider text-muted">
                                 Categories
                               </p>
                               <div className="space-y-1">
-                                {shopCategories.map((cat) => (
+                                {categories.map((cat) => (
                                   <Link
-                                    key={cat.name}
-                                    href={cat.href}
+                                    key={cat._id}
+                                    href={`/shop?category=${encodeURIComponent(cat.slug)}`}
                                     className="block rounded-lg p-2 hover:bg-leaf transition-colors group"
                                   >
                                     <div className="text-sm font-semibold text-foreground group-hover:text-primary">
                                       {cat.name}
                                     </div>
                                     <div className="text-[11px] text-muted line-clamp-1">
-                                      {cat.desc}
+                                      {cat.description || "Browse this collection"}
                                     </div>
                                   </Link>
                                 ))}
+                                {categories.length === 0 && <p className="px-2 py-1 text-[11px] text-muted">No collections available yet.</p>}
                               </div>
                             </div>
-                            <div className="rounded-lg bg-leaf/80 p-4 flex flex-col justify-between border border-primary/10">
-                              <div>
-                                <div className="inline-flex items-center gap-1 text-xs font-semibold text-primary mb-2">
-                                  <Sparkles className="h-3.5 w-3.5 text-accent" />
-                                  Featured Collection
-                                </div>
-                                <h4 className="font-serif text-lg font-medium text-foreground leading-snug">
-                                  Handcrafted Bamboo Essentials
-                                </h4>
-                                <p className="mt-1 text-xs text-muted leading-relaxed">
-                                  Natural textures, sustainable durability for your living space.
-                                </p>
+                            <div className="space-y-3">
+                              <p className="text-xs font-bold uppercase tracking-wider text-muted">Shop by Occasion</p>
+                              <div className="max-h-72 space-y-1 overflow-y-auto">
+                                {occasions.map((occasion) => (
+                                  <Link
+                                    key={occasion._id}
+                                    href={`/occasions/${encodeURIComponent(occasion.slug)}`}
+                                    className="block rounded-lg p-2 transition-colors hover:bg-leaf"
+                                  >
+                                    <div className="text-sm font-semibold text-foreground">{occasion.name}</div>
+                                    <div className="text-[11px] text-muted line-clamp-1">{occasion.description || `${occasion.productCount} products for the occasion`}</div>
+                                  </Link>
+                                ))}
+                                {occasions.length === 0 && (
+                                  <p className="px-2 py-1 text-[11px] text-muted">Occasion collections coming soon.</p>
+                                )}
                               </div>
-                              <Link
-                                href="/shop"
-                                className="mt-4 flex items-center gap-1 text-xs font-bold text-primary hover:text-accent transition-colors"
-                              >
-                                Explore Collection <ArrowRight className="h-3.5 w-3.5" />
+                              <Link href="/occasions" className="group mt-2 flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-left text-white shadow-[0_8px_18px_rgba(36,77,53,.2)] transition duration-200 hover:-translate-y-0.5 hover:bg-primary-deep hover:shadow-[0_12px_24px_rgba(36,77,53,.28)]">
+                                <span><span className="block text-xs font-semibold">Explore all occasions</span><span className="mt-0.5 block text-[10px] font-normal text-white/70">Find a moment worth celebrating</span></span>
+                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 transition group-hover:bg-white/25"><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
                               </Link>
                             </div>
                           </div>
@@ -214,11 +279,25 @@ export function Navbar({
                 <Search className="h-5 w-5 stroke-[1.8]" />
               </button>
 
+              <Show when="signed-in">
+                <Link href="/favorites" aria-label="Your favorites" title="Your favorites" className="grid h-10 w-10 place-items-center rounded-full border border-primary/10 bg-white/60 text-foreground shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:bg-white hover:text-rose-600 hover:shadow-sm">
+                  <FiHeart className="h-5 w-5" />
+                </Link>
+              </Show>
+
               {/* Cart Icon with Terracotta Badge */}
               <button
                 type="button"
                 aria-label={`Cart with ${cartCount} items`}
-                onClick={() => setIsCartDrawerOpen(true)}
+                onClick={() => {
+                  if (!isLoaded) return;
+                  if (!isSignedIn) {
+                    router.push("/sign-in?redirect_url=%2Fcart");
+                    return;
+                  }
+                  setIsCartDrawerOpen(true);
+                }}
+                disabled={!isLoaded}
                 className="relative grid h-10 w-10 place-items-center rounded-full border border-primary/10 bg-white/60 text-foreground shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:bg-white hover:text-primary hover:shadow-sm"
               >
                 <FiShoppingBag className="h-5 w-5 stroke-[1.8]" />
@@ -279,12 +358,17 @@ export function Navbar({
       {/* Expandable Quick Search Bar */}
       {isSearchOpen && (
         <div
-          className={`border-b border-primary/10 bg-white/95 px-4 py-4 shadow-md backdrop-blur-md animate-in fade-in slide-in-from-top-1 ${enableTransparent ? "fixed top-[76px] left-0 right-0 z-30" : "sticky top-[76px] z-30"
-            }`}
+          className={`border-b border-primary/10 bg-white/95 px-4 py-4 shadow-md backdrop-blur-md animate-in fade-in slide-in-from-top-1 ${enableTransparent ? "fixed left-0 right-0 z-30" : "sticky top-[84px] z-30"}`}
+          style={enableTransparent ? { top: `${searchPanelTop}px` } : undefined}
         >
           <Container className="max-w-3xl">
-            <div className="relative flex items-center">
-              <FiSearch className="absolute left-4 h-5 w-5 text-muted" />
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const query = searchQuery.trim();
+              router.push(query ? `/shop?search=${encodeURIComponent(query)}` : "/shop");
+              setIsSearchOpen(false);
+            }} className="relative flex items-center">
+              <button type="submit" aria-label="Search" className="absolute left-4 grid h-6 w-6 place-items-center border-0 bg-transparent p-0 text-muted transition-colors hover:text-primary"><FiSearch className="h-5 w-5" /></button>
               <input
                 type="text"
                 autoFocus
@@ -310,7 +394,7 @@ export function Navbar({
                   <X className="h-4 w-4" />
                 </button>
               )}
-            </div>
+            </form>
 
             {/* Trending Quick Suggestions */}
             <div className="mt-3 flex items-center gap-2 overflow-x-auto text-xs text-muted">
@@ -396,16 +480,44 @@ export function Navbar({
             <div className="pt-6 space-y-4">
               <p className="text-xs font-bold uppercase tracking-wider text-muted">Categories</p>
               <div className="grid grid-cols-2 gap-2">
-                {shopCategories.map((cat) => (
+                {categories.map((cat) => (
                   <Link
-                    key={cat.name}
-                    href={cat.href}
+                    key={cat._id}
+                    href={`/shop?category=${encodeURIComponent(cat.slug)}`}
                     className="rounded-lg bg-white p-3 text-xs font-medium text-foreground shadow-sm hover:text-primary"
                   >
                     {cat.name}
                   </Link>
                 ))}
+                {categories.length === 0 && <p className="col-span-2 text-xs text-muted">No collections available yet.</p>}
               </div>
+            </div>
+
+            <div className="pt-2 space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted">Shop by Occasion</p>
+              <div className="grid grid-cols-2 gap-2">
+                {occasions.map((occasion) => (
+                  <Link
+                    key={occasion._id}
+                    href={`/occasions/${encodeURIComponent(occasion.slug)}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="rounded-lg bg-white p-3 text-xs font-medium text-foreground shadow-sm hover:text-primary"
+                  >
+                    {occasion.name}
+                  </Link>
+                ))}
+                {occasions.length === 0 && (
+                  <p className="col-span-2 text-xs text-muted">Occasion collections coming soon.</p>
+                )}
+              </div>
+              <Link
+                href="/occasions"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="group flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-left text-white shadow-md transition hover:bg-primary-deep"
+              >
+                <span><span className="block text-xs font-semibold">Explore all occasions</span><span className="mt-0.5 block text-[10px] font-normal text-white/70">Find a moment worth celebrating</span></span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15"><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+              </Link>
             </div>
           </div>
 
@@ -525,5 +637,9 @@ export function Navbar({
     </>
   );
 }
+
+
+
+
 
 

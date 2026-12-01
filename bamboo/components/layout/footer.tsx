@@ -19,9 +19,9 @@ export function Footer({ logoImage, logoAlt }: { logoImage?: unknown; logoAlt?: 
               <h3 className="text-sm font-semibold text-text">{group.title}</h3>
               <ul className="mt-4 space-y-2 text-sm text-muted">
                 {group.links.map((link) => (
-                  <li key={link}>
-                    <Link className="hover:text-primary" href="#">
-                      {link}
+                  <li key={link.label}>
+                    <Link className="hover:text-primary" href={link.href}>
+                      {link.label}
                     </Link>
                   </li>
                 ))}

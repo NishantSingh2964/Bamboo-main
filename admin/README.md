@@ -26,9 +26,12 @@ pnpm dev
 ```
 
 The root route (`/`) is the sign-in page. The dashboard checks the authenticated
-Clerk user against `GET /api/users/me`; only users with the backend admin role
-can enter. Bootstrap the first admin through `ADMIN_CLERK_USER_IDS` in
-`Server/.env` or set `privateMetadata.role` to `admin` in Clerk.
+Clerk user against `GET /api/users/me`. Configure the sole, protected
+super-administrator with `SUPER_ADMIN_EMAIL` in `Server/.env`; it must match
+that Clerk user's verified primary email. Other users with the backend admin
+role can enter the portal. Signed-in users without admin access can submit one
+request, which the super administrator can approve or reject from the bell
+notifications page. Role changes are also restricted to the super administrator.
 
 Product, order, and user screens use the Express API. Product prices are stored
 as paise, and product images upload directly to Cloudinary through the backend.

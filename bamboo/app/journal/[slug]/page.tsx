@@ -8,17 +8,14 @@ import { Button } from "@/components/ui/button";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
-import { posts, products, type Product } from "@/lib/site-data";
+import { posts, type Product } from "@/lib/site-data";
 import {
-  getAllProducts,
   getBlogPostBySlug,
   getBlogPosts,
   getHomePageContent,
   type CmsBlogPost,
-  type CmsProduct,
 } from "@/sanity/lib/content";
-import { urlFor } from "@/sanity/lib/image";
-import type { SanityImageSource } from "@sanity/image-url";
+import { getStoreProducts, type StoreProduct } from "@/lib/store-catalog";
 
 export const revalidate = 0;
 
@@ -36,48 +33,20 @@ type FeaturedProduct = Product & {
   isBestseller?: boolean;
 };
 
-function getFeaturedProducts(cmsProducts: CmsProduct[]): FeaturedProduct[] {
-  const productsWithImages = cmsProducts.filter(
-    (product) => Boolean(product.image || product.cloudinaryImages?.[0]?.url),
-  );
-  const sourceProducts = productsWithImages.length >= 4
-    ? productsWithImages.slice(0, 4)
-    : cmsProducts.slice(0, 4);
-
-  if (!sourceProducts.length) return products.slice(0, 4);
-
-  return sourceProducts.map((cms, index) => {
-    let image = "";
-    if (cms.cloudinaryImages?.[0]?.url) {
-      image = cms.cloudinaryImages[0].url;
-    } else if (cms.image && typeof cms.image === "object") {
-      try {
-        image = urlFor(cms.image as SanityImageSource).width(800).url();
-      } catch {
-        image = "";
-      }
-    } else if (typeof cms.image === "string" && cms.image) {
-      image = cms.image;
-    }
-
-    const currentPrice = typeof cms.price === "number"
-      ? (cms.price < 150 ? Math.round(cms.price * 80) : cms.price)
-      : 999;
-    const originalPrice = typeof cms.compareAtPrice === "number"
-      ? (cms.compareAtPrice < 150 ? Math.round(cms.compareAtPrice * 80) : cms.compareAtPrice)
-      : Math.round(currentPrice * 1.25);
-
+function getFeaturedProducts(storeProducts: StoreProduct[]): FeaturedProduct[] {
+  return storeProducts.slice(0, 4).map((item) => {
+    const currentPrice = item.priceInPaise / 100;
     return {
-      name: cms.title || "Bamboo Product",
-      slug: cms.slug?.current || `product-${index + 1}`,
-      category: cms.category?.title || "Home Decor",
+      name: item.name,
+      slug: item.slug,
+      category: item.category || "Uncategorized",
       price: `₹${currentPrice.toLocaleString("en-IN")}`,
       rating: "4.8",
-      material: cms.materials?.map((material) => material.title).filter(Boolean).join(" + ") || "Bamboo",
-      image,
+      material: "Bamboo",
+      image: item.imageUrl ?? "",
       currentPrice,
-      originalPrice,
-      isBestseller: cms.isBestseller ?? index === 0,
+      originalPrice: currentPrice,
+      isBestseller: false,
     };
   });
 }
@@ -205,13 +174,13 @@ function formatDate(value?: string) {
 
 export default async function BlogPostPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
-  const [cmsPost, cmsPosts, cmsProducts, homeContent] = await Promise.all([
+  const [cmsPost, cmsPosts, storeProducts, homeContent] = await Promise.all([
     getBlogPostBySlug(slug),
     getBlogPosts(),
-    getAllProducts(),
+    getStoreProducts(),
     getHomePageContent(),
   ]);
-  const featuredProducts = getFeaturedProducts(cmsProducts);
+  const featuredProducts = getFeaturedProducts(storeProducts);
   const newsletter = homeContent?.newsletterCta;
   const fallbackPost = posts.find((post) => post.slug === slug);
 

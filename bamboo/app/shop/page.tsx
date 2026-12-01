@@ -2,12 +2,11 @@ import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { CmsImageSlot } from "@/components/ui/cms-image-slot";
 import { Container } from "@/components/ui/container";
-import { getAllProducts, getAllProductCategories, getHomePageContent, getShopPageContent, getSiteBrandSettings } from "@/sanity/lib/content";
+import { getHomePageContent, getShopPageContent, getSiteBrandSettings } from "@/sanity/lib/content";
 import { Leaf, ShieldCheck, House, Truck } from "lucide-react";
-import { ShopCatalogView, DEFAULT_SHOP_PRODUCTS, type ShopProduct } from "@/components/shop/shop-catalog-view";
+import { ShopCatalogView, type ShopProduct } from "@/components/shop/shop-catalog-view";
 import { GlobalNewsletterCta } from "@/components/home/newsletter-cta";
-import { urlFor } from "@/sanity/lib/image";
-import type { SanityImageSource } from "@sanity/image-url";
+import { getStoreCategories, getStoreOccasions, getStoreProducts } from "@/lib/store-catalog";
 
 export const revalidate = 0;
 
@@ -21,76 +20,51 @@ const featureStrip = [
 ];
 
 export default async function ShopPage(props: {
-  searchParams?: Promise<{ category?: string }>;
+  searchParams?: Promise<{ category?: string; search?: string }>;
 }) {
   const searchParams = props.searchParams ? await props.searchParams : undefined;
   const initialCategory = typeof searchParams?.category === "string" ? searchParams.category : undefined;
+  const initialSearch = typeof searchParams?.search === "string" ? searchParams.search : undefined;
 
-  const [content, homeContent, cmsProducts, cmsCategories, brandSettings] = await Promise.all([
+  const [content, homeContent, storeProducts, storeCategories, storeOccasions, brandSettings] = await Promise.all([
     getShopPageContent(),
     getHomePageContent(),
-    getAllProducts(),
-    getAllProductCategories(),
+    getStoreProducts(),
+    getStoreCategories(),
+    getStoreOccasions(),
     getSiteBrandSettings(),
   ]);
 
-  const shopCategories = cmsCategories?.length
-    ? cmsCategories.map((c) => ({
-        name: c.title || "Category",
-        count:
-          typeof c.calculatedProductCount === "number" && c.calculatedProductCount > 0
-            ? c.calculatedProductCount
-            : c.productCount || "New",
-      }))
-    : undefined;
+  const shopCategories = storeCategories.map((category) => ({
+    name: category.name,
+    slug: category.slug,
+    count: category.productCount,
+  }));
   const hero = content?.hero;
   const featureItems = content?.featureStrip?.length
     ? content.featureStrip.map((item) => ({ title: item.title ?? "", text: item.description ?? "" }))
     : featureStrip;
 
-  const catalogProducts: ShopProduct[] = cmsProducts?.length
-    ? cmsProducts.map((cms, idx) => {
-        const fallback = DEFAULT_SHOP_PRODUCTS[idx % DEFAULT_SHOP_PRODUCTS.length] ?? DEFAULT_SHOP_PRODUCTS[0];
-        const fallbackPrice = fallback?.price ?? 999;
-        const numPrice = typeof cms.price === "number"
-          ? (cms.price < 150 ? Math.round(cms.price * 80) : cms.price)
-          : fallbackPrice;
-        const origPrice = typeof cms.compareAtPrice === "number"
-          ? (cms.compareAtPrice < 150 ? Math.round(cms.compareAtPrice * 80) : cms.compareAtPrice)
-          : Math.round(numPrice * 1.25);
-
-        // Resolve image URL — Sanity images are objects (not strings)
-        let imageUrl: string = fallback?.image ?? "";
-        if (cms.cloudinaryImages?.[0]?.url) {
-          imageUrl = cms.cloudinaryImages[0].url;
-        } else if (cms.image && typeof cms.image === "object") {
-          try {
-            imageUrl = urlFor(cms.image as SanityImageSource).width(800).url();
-          } catch {
-            imageUrl = fallback?.image ?? "";
-          }
-        } else if (typeof cms.image === "string" && cms.image) {
-          imageUrl = cms.image;
-        }
-
-        return {
-          id: cms.slug?.current || `cms-${idx}`,
-          name: cms.title || fallback?.name || "Product",
-          slug: cms.slug?.current || fallback?.slug || `product-${idx}`,
-          category: (cms.category?.title as string) || fallback?.category || "Home Decor",
-          price: numPrice,
-          originalPrice: origPrice,
-          rating: 4.8,
-          reviewsCount: "1.2k reviews",
-          isBestSeller: idx === 0 || idx === 4,
-          image: imageUrl,
-        };
-      })
-    : DEFAULT_SHOP_PRODUCTS;
+  const catalogProducts: ShopProduct[] = storeProducts.map((item) => {
+    const price = item.priceInPaise / 100;
+    return {
+      id: item._id,
+      name: item.name,
+      slug: item.slug,
+      category: item.category || "Uncategorized",
+      price,
+      originalPrice: item.compareAtPriceInPaise == null
+        ? price
+        : item.compareAtPriceInPaise / 100,
+      rating: 4.8,
+      reviewsCount: "New",
+      image: item.imageUrl ?? "",
+    };
+  });
 
   return (
     <>
-      <Navbar transparentAtTop logoImage={brandSettings?.logoImage} logoAlt={brandSettings?.logoImageAlt} />
+      <Navbar transparentAtTop logoImage={brandSettings?.logoImage} logoAlt={brandSettings?.logoImageAlt} categories={storeCategories} occasions={storeOccasions} />
       <main className="bg-cream">
         <section className="relative -mt-[76px] overflow-hidden bg-cream border-b border-primary/10 min-h-[520px] lg:min-h-[600px] flex items-center">
           {/* Full Background Image */}
@@ -149,7 +123,7 @@ export default async function ShopPage(props: {
         </section>
 
         {/* Explore Our Sorts & Products Catalog with Filter Sidebar */}
-        <ShopCatalogView products={catalogProducts} categories={shopCategories} initialCategory={initialCategory} />
+        <ShopCatalogView products={catalogProducts} categories={shopCategories} initialCategory={initialCategory} initialSearch={initialSearch} />
 
         {/* Global Newsletter CTA Section - Uses the exact same newsletter from Home Page */}
         <GlobalNewsletterCta content={homeContent?.newsletterSection ?? (homeContent?.newsletterCta as any)} />
@@ -158,4 +132,5 @@ export default async function ShopPage(props: {
     </>
   );
 }
+
 

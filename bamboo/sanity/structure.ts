@@ -9,6 +9,7 @@ export const singletonTypes = new Set([
   "checkoutPageSettings",
   "vanaCoinsPageSettings",
   "profilePageSettings",
+  "favoritesPageSettings",
   "aboutPage",
   "journalPage",
   "faqPage",
@@ -56,6 +57,7 @@ export const structure = (S: StructureBuilder) =>
               singletonItem(S, "aboutPage", "About Page"),
               singletonItem(S, "journalPage", "Journal Page"),
               singletonItem(S, "faqPage", "FAQ Page"),
+              singletonItem(S, "favoritesPageSettings", "Favorites Page Settings"),
               singletonItem(S, "contactPage", "Contact Page"),
               documentTypeListItem(S, "policyPage", "Policy Pages"),
             ]),
@@ -67,7 +69,6 @@ export const structure = (S: StructureBuilder) =>
             .title("Products")
             .items([
               documentTypeListItem(S, "product", "Products"),
-              documentTypeListItem(S, "productCategory", "Categories"),
               documentTypeListItem(S, "material", "Materials"),
               documentTypeListItem(S, "productReview", "Reviews"),
             ]),
@@ -91,5 +92,4 @@ export const structure = (S: StructureBuilder) =>
             .items([documentTypeListItem(S, "faqCategory", "FAQ Categories"), documentTypeListItem(S, "policyPage", "Policy Pages")]),
         ),
     ]);
-
 

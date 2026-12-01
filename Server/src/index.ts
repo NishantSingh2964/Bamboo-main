@@ -4,8 +4,13 @@ import dotenv from "dotenv";
 import express from "express";
 import { connectToDatabase } from "./config/database.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import adminAccessRequestsRouter from "./routes/admin-access-requests.js";
+import categoriesRouter from "./routes/categories.js";
+import favoritesRouter from "./routes/favorites.js";
 import itemsRouter from "./routes/items.js";
 import ordersRouter from "./routes/orders.js";
+import occasionsRouter from "./routes/occasions.js";
+import paymentsRouter, { stripeWebhookHandler } from "./routes/payments.js";
 import uploadsRouter from "./routes/uploads.js";
 import usersRouter from "./routes/users.js";
 
@@ -24,11 +29,17 @@ app.use(cors({
   origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: true,
 }));
+app.post("/api/payments/webhook", express.raw({ type: "application/json" }), stripeWebhookHandler);
 app.use(clerkMiddleware());
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/items", itemsRouter);
+app.use("/api/categories", categoriesRouter);
+app.use("/api/occasions", occasionsRouter);
+app.use("/api/favorites", favoritesRouter);
+app.use("/api/admin-access-requests", adminAccessRequestsRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/payments", paymentsRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/users", usersRouter);
 
@@ -54,6 +65,10 @@ app.use((_request, response) => {
 app.use(errorHandler);
 
 async function startServer(): Promise<void> {
+  if (!process.env.SUPER_ADMIN_EMAIL?.trim()) {
+    throw new Error("SUPER_ADMIN_EMAIL is not set");
+  }
+
   await connectToDatabase();
 
   app.listen(port, () => {
@@ -63,7 +78,7 @@ async function startServer(): Promise<void> {
 
 startServer().catch((error: unknown) => {
   const message =
-    error instanceof Error && error.message === "MONGODB_URI is not set"
+    error instanceof Error && ["MONGODB_URI is not set", "SUPER_ADMIN_EMAIL is not set"].includes(error.message)
       ? error.message
       : "MongoDB connection failed. Check the Atlas URI, network access list, and database user.";
 

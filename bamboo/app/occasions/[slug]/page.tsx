@@ -70,7 +70,7 @@ export default async function OccasionProductsPage(props: {
           ) : (
             <div className="absolute inset-0 bg-[linear-gradient(135deg,#f8efe3,#fffaf1_52%,#e3d4bd)]" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/80 to-cream/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-cream/65 via-cream/30 to-transparent" />
           <Container className="relative z-10 py-20 sm:py-28">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Shop by Occasion</p>
             <h1 className="mt-3 max-w-2xl font-serif text-4xl font-normal leading-tight text-text sm:text-6xl">

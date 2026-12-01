@@ -1,4 +1,12 @@
-const apiBaseUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+import { connection } from "next/server";
+
+function getApiBaseUrl(): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (!configuredUrl && process.env.NODE_ENV === "production") {
+    throw new Error("NEXT_PUBLIC_API_URL must be set to the deployed Bamboo API origin.");
+  }
+  return (configuredUrl || "http://localhost:4000").replace(/\/+$/, "");
+}
 
 export interface StoreCategory {
   _id: string;
@@ -57,6 +65,8 @@ interface ApiListResponse<T> {
 }
 
 async function getApiResponse<T>(path: string): Promise<T> {
+  await connection();
+  const apiBaseUrl = getApiBaseUrl();
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl}${path}`, { cache: "no-store" });

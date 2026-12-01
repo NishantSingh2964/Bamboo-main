@@ -39,4 +39,11 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 The easiest way to deploy this app is via the [Vercel Platform](https://vercel.com/new).
 
+Set the Vercel project root directory to `bamboo`. Add
+`NEXT_PUBLIC_API_URL=https://<deployed-api-origin>` to the project's environment
+variables for each environment you deploy. Do not use `localhost` in a deployed
+frontend. The catalog is loaded from the API at request time, so the API must be
+deployed and reachable before customers visit the storefront. Add the required
+Clerk and Sanity environment variables in Vercel as well; never commit secrets.
+
 Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

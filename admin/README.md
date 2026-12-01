@@ -36,6 +36,14 @@ notifications page. Role changes are also restricted to the super administrator.
 Product, order, and user screens use the Express API. Product prices are stored
 as paise, and product images upload directly to Cloudinary through the backend.
 
+## Production deployment
+
+Set the Vercel project root directory to `admin`. Configure
+`NEXT_PUBLIC_API_URL=https://<deployed-api-origin>` and the production Clerk
+keys in the Vercel project's environment variables. Do not use `localhost` in
+a deployed portal. Configure the API's `ADMIN_ORIGIN` to the deployed admin
+origin and `CLIENT_ORIGIN` to the deployed storefront origin.
+
 ## Getting Started
 
 First, run the development server:
